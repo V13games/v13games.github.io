@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" style="--game:#ff7a1a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CloudFarm · Project Neutral</title>
+<meta name="description" content="Run a robot farm on a floating island above the clouds: sow, harvest, sell to flying customers, and grow it into a farm that runs itself.">
+<meta name="theme-color" content="#111816">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Project Neutral">
+<meta property="og:title" content="CloudFarm · Project Neutral">
+<meta property="og:description" content="Run a robot farm on a floating island above the clouds: sow, harvest, sell to flying customers, and grow it into a farm that runs itself.">
+<meta property="og:url" content="https://v13games.github.io/cloudfarm/">
+<meta property="og:image" content="https://v13games.github.io/cloudfarm/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23111816'%2F%3E%3Cpath%20d%3D'M2.8%208.5V2.8h5.7M23.5%202.8h5.7v5.7M29.2%2023.5v5.7h-5.7M8.5%2029.2H2.8v-5.7'%20fill%3D'none'%20stroke%3D'%23bfffa8'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M8%2024V8h4.4l7.2%2010.6V8H24v16h-4.4l-7.2-10.6V24z'%20fill%3D'%23bfffa8'%2F%3E%3C%2Fsvg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@200;400;500;700&family=Inter+Tight:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../site.css">
+<style>
+/* A game's own front page: its picture across the whole top with its name outlined over it, then a spec list
+   beside the intro, the details, and more games. The game's own colour is the small square by its number. */
+.ghero{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:clamp(440px,84svh,900px);overflow:hidden;background:var(--ink)}
+.ghero-img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;animation:settle 1.6s cubic-bezier(.2,.8,.2,1) both}
+.ghero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:
+  linear-gradient(180deg,rgba(17,24,22,.94) 0,rgba(17,24,22,.5) 14%,rgba(17,24,22,.12) 34%,rgba(17,24,22,.1) 50%,rgba(17,24,22,.82) 80%,var(--bg) 100%),
+  repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
+.ghero-in{margin-top:auto;padding-top:48px}
+.ghero .giant{margin-top:clamp(16px,2.4vw,32px);animation:fade 1.2s ease .1s both}
+.ghero .giant [data-fit]{filter:drop-shadow(0 0 2px rgba(17,24,22,.7)) drop-shadow(0 0 16px rgba(191,255,168,.2))}
+.play-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.play-row .btn.ghost{background:rgba(17,24,22,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.btn.big{padding:16px 26px;font-size:14px}
+@keyframes settle{from{transform:scale(1.06);opacity:.4}}
+@keyframes fade{from{opacity:0}}
+
+.crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:0;list-style:none}
+.crumbs li+li::before{content:"/";margin-right:8px;color:var(--dim)}
+.crumbs a{text-decoration:none;color:var(--muted)}
+.crumbs a:hover{color:var(--lime);text-decoration:underline;text-underline-offset:4px}
+.crumbs [aria-current]{color:var(--white)}
+
+/* the intro: a spec list on the left, right-aligned, and the blurb in big mono capitals */
+.gintro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(24px,4vw,64px);padding-block:clamp(40px,6vw,88px)}
+.spec{margin:0;text-align:right;color:var(--white);font:400 12.5px/1.9 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
+.spec-head{margin:0 0 6px;color:var(--lime)}
+.spec-head::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;background:var(--game);vertical-align:1px}
+.spec dl{margin:0}
+.spec dt{display:inline;color:var(--dim)}
+.spec dt::after{content:" / "}
+.spec dd{display:inline;margin:0}
+.spec a{text-decoration:none}
+.spec a:hover{text-decoration:underline;text-underline-offset:4px}
+.big-lede{margin:0;max-width:40em;font:700 clamp(17px,1.55vw,22px)/1.45 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.gintro .new{margin-bottom:16px}
+.note{margin:16px 0 0;color:var(--muted);font-size:15px}
+.gstats{margin-top:16px}
+.gintro .tags{margin-top:20px;padding:0}
+
+/* details: about and how to play on the left, controls and credits on the right */
+.details{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start;padding-bottom:clamp(40px,6vw,88px)}
+.details h2,.panel h2{margin:0 0 18px;padding-top:14px;border-top:1px dashed var(--line-2);font:400 12.5px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
+.col-main{display:grid;gap:clamp(36px,4.6vw,56px)}
+.col-main p{margin:0 0 14px;max-width:40em;color:var(--muted);font-size:17px;line-height:1.75}
+.col-main section{scroll-margin-top:20px}
+.steps{margin:0;padding:0;list-style:none;counter-reset:step}
+.steps li{counter-increment:step;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding-block:14px;border-top:1px solid var(--line);color:var(--muted);font-size:16.5px;line-height:1.6}
+.steps li:first-child{border-top:0;padding-top:0}
+.steps li::before{content:counter(step,decimal-leading-zero);padding-top:3px;color:var(--lime);font:400 13px/1.5 var(--mono);letter-spacing:var(--track)}
+.col-side{display:grid;gap:clamp(28px,3.6vw,44px)}
+.panel dl{display:grid;gap:16px;margin:0}
+.panel dt{display:flex;align-items:center;gap:10px;color:var(--lime);font:400 12px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
+.panel dt svg{flex:none}
+.panel dd{margin:6px 0 0;color:var(--muted);font-size:15.5px;line-height:1.6}
+.btn.wide{width:100%;padding:16px 20px}
+/* models and art by other people, with their licenses */
+.credits{list-style:none;margin:0;padding:0;display:grid;gap:14px;color:var(--muted);font-size:14.5px;line-height:1.5}
+.credits a{color:var(--lime);text-underline-offset:3px;text-decoration-thickness:1px}
+.credits a:hover{color:var(--white)}
+.credits span{display:block;color:var(--dim);font:400 11.5px/1.6 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
+
+/* live numbers under the Play button, and the rating and ideas box */
+.stars{display:flex;gap:4px;margin:-4px 0 6px}
+.stars button{width:44px;height:44px;padding:0;border:0;background:none;color:rgba(191,255,168,.22);font-size:32px;line-height:1;cursor:pointer;transition:color .12s,transform .12s}
+.stars button.on,.stars button.hover{color:var(--lime)}
+.stars button:hover{transform:scale(1.08)}
+.rate .rate-note{margin:0 0 22px;font-size:14px}
+.idea{display:grid;gap:10px;max-width:40em}
+.idea label{font:400 12.5px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase;color:var(--lime)}
+.idea textarea{width:100%;min-height:104px;resize:vertical;padding:12px 14px;border:1px solid var(--line-2);border-radius:0;background:var(--panel);color:var(--white);font:400 16px/1.5 var(--sans)}
+.idea textarea:focus{outline:1px solid var(--lime);outline-offset:2px;border-color:var(--lime)}
+.idea-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.idea .count{color:var(--dim);font:400 12px/1.5 var(--mono)}
+.idea .btn[disabled]{opacity:.6;cursor:wait}
+.rate .idea-status{margin:0;min-height:1.4em;color:var(--white);font-size:14px}
+.rate .idea-private{margin:0;color:var(--dim);font-size:13px}
+
+/* previous and next game, then more games */
+.pager{display:grid;grid-template-columns:1fr 1fr;margin-bottom:clamp(44px,6vw,80px);border-top:1px dashed var(--line-2);border-bottom:1px dashed var(--line-2)}
+.pg{display:grid;gap:8px;min-width:0;padding-block:22px 24px;text-decoration:none;transition:background-color .2s}
+.pg:hover{background:rgba(191,255,168,.035)}
+.pg+.pg{padding-left:var(--colgap);border-left:1px dashed var(--line-2)}
+.pg span{color:var(--dim)}
+.pg b{font:200 clamp(22px,2.4vw,34px)/1.15 var(--mono);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.pg:hover b{color:var(--white)}
+.pg.next{text-align:right;padding-right:0}
+.see-all{color:var(--lime);text-decoration:none}
+.see-all:hover{text-decoration:underline;text-underline-offset:4px}
+
+@media (max-width:900px){.gintro,.details{grid-template-columns:minmax(0,1fr)}.spec{order:2;text-align:left}}
+@media (max-width:560px){.pager{grid-template-columns:minmax(0,1fr)}.pg+.pg{padding-left:0;border-left:0;border-top:1px dashed var(--line-2)}.pg.next{text-align:left}.play-row .btn{flex:1 1 auto}}
+@media (prefers-reduced-motion:reduce){.ghero-img,.ghero .giant{animation:none}.stars button,.pg{transition:none}.stars button:hover{transform:none}}
+</style>
+</head>
+<body>
+  <!-- This page is generated from src/game.html and games.json. Run: node build.js -->
+  <main>
+    <section class="ghero">
+      <img class="ghero-img" src="cover.jpg" width="1600" height="900" alt="CloudFarm artwork: the orange farm robot's eye glows as it reaches out to harvest, tomato plants in front, a sprinkler arcing water past it and a greenhouse behind." fetchpriority="high">
+      <header class="wrap nav">
+        <a class="brand" href="../"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23111816'%2F%3E%3Cpath%20d%3D'M2.8%208.5V2.8h5.7M23.5%202.8h5.7v5.7M29.2%2023.5v5.7h-5.7M8.5%2029.2H2.8v-5.7'%20fill%3D'none'%20stroke%3D'%23bfffa8'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M8%2024V8h4.4l7.2%2010.6V8H24v16h-4.4l-7.2-10.6V24z'%20fill%3D'%23bfffa8'%2F%3E%3C%2Fsvg%3E" width="24" height="24" alt=""><span>Project Neutral</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a class="link" href="../#games">All games</a>
+          <a class="go" href="play/">Play</a>
+        </nav>
+      </header>
+      <nav class="wrap crumbs label" aria-label="You are here">
+        <ol><li><a href="../">Games</a></li><li><a href="../?genre=Simulation#games">Simulation</a></li><li aria-current="page">CloudFarm</li></ol>
+      </nav>
+      <div class="wrap ghero-in">
+        <div class="play-row">
+          <a class="btn big" href="play/"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z" fill="currentColor"/></svg>Play CloudFarm</a>
+          <a class="btn ghost big" href="#how">How to play</a>
+        </div>
+      </div>
+      <h1 class="giant"><span data-fit style="--len:9">CloudFarm</span></h1>
+    </section>
+
+    <section class="wrap gintro" aria-label="About CloudFarm">
+      <div class="spec">
+        <p class="spec-head">G14 / CloudFarm</p>
+        <dl>
+          <div><dt>Type</dt><dd><a href="../?genre=Simulation#games">Simulation</a></dd></div>
+          <div><dt>Crops</dt><dd>7, from carrots to crystal melons</dd></div><div><dt>Island</dt><dd>Grows ring by ring, 9 times</dd></div><div><dt>Automation</dt><dd>Harvest drones and sprinklers</dd></div><div><dt>Saving</dt><dd>Automatic, in your browser</dd></div>
+        </dl>
+      </div>
+      <div>
+        <span class="new">Newest game</span>
+        <p class="big-lede">Run a robot farm on a floating island above the clouds: sow, harvest, sell to flying customers, and grow it into a farm that runs itself.</p>
+        <p class="note">The game is in Danish.</p>
+        <p class="stats gstats" data-stats-for="cloudfarm" data-stats-long="1" hidden></p>
+        <ul class="tags" aria-label="Tags"><li><a href="../?tag=3D#games" data-tag="3D">3D</a></li><li><a href="../?tag=Take%20your%20time#games" data-tag="Take your time">Take your time</a></li><li><a href="../?tag=Unlockables#games" data-tag="Unlockables">Unlockables</a></li><li><a href="../?tag=In%20Danish#games" data-tag="In Danish">In Danish</a></li></ul>
+      </div>
+    </section>
+
+    <div class="wrap details">
+      <div class="col-main">
+        <section aria-labelledby="about-title">
+          <h2 id="about-title">About the game</h2>
+          <p>You are a little orange farm robot on an island floating above the clouds. Sow carrots, lettuce and tomatoes in raised beds, harvest the ripe crops into the basket on your back, and hand them in at your shop, where customers fly in to buy them.</p>
+          <p>Coins buy a bigger basket, faster growth and new crops, all the way up to glowing berries and crystal melons, plus buildings: a storage, a greenhouse, a workshop, a customer tower and a power plant. Grow the island ring by ring, then hand the work over to harvest drones and sprinklers until the farm runs itself.</p>
+        </section>
+        <section id="how" aria-labelledby="how-title">
+          <h2 id="how-title">How to play</h2>
+          <ol class="steps"><li><span>Stand by an empty bed and hold E (on a touch screen, the round Så button) to sow the seed you picked.</span></li><li><span>Walk up to a ripe bed and the robot harvests it on its own, as much as the basket holds.</span></li><li><span>Carry the crops to the shop and drop them off. Customers fly in and pay coins for them.</span></li><li><span>Open Upgrades (U) and Build (B) to spend your coins on upgrades, new crops, buildings, drones and sprinklers.</span></li></ol>
+        </section>
+        <!-- Shown by stats.js once the live stats are connected -->
+        <section id="rate" class="rate" aria-labelledby="rate-title" hidden>
+          <h2 id="rate-title">Rate it and suggest ideas</h2>
+          <div class="stars" role="radiogroup" aria-label="Your rating">
+            <button type="button" role="radio" aria-checked="false" data-star="1" aria-label="1 star">★</button>
+            <button type="button" role="radio" aria-checked="false" data-star="2" aria-label="2 stars">★</button>
+            <button type="button" role="radio" aria-checked="false" data-star="3" aria-label="3 stars">★</button>
+            <button type="button" role="radio" aria-checked="false" data-star="4" aria-label="4 stars">★</button>
+            <button type="button" role="radio" aria-checked="false" data-star="5" aria-label="5 stars">★</button>
+          </div>
+          <p class="rate-note">Tap a star to rate it.</p>
+          <form class="idea">
+            <label for="idea-text">What should be added to CloudFarm?</label>
+            <textarea id="idea-text" maxlength="500" rows="3" placeholder="A new level, a new skin, a mode you'd love…"></textarea>
+            <div class="idea-row">
+              <span class="count">0/500</span>
+              <button class="btn" type="submit">Send idea</button>
+            </div>
+            <p class="idea-status" aria-live="polite"></p>
+            <p class="idea-private">Only the site owner reads ideas.</p>
+          </form>
+        </section>
+      </div>
+      <aside class="col-side">
+        <section class="panel" aria-labelledby="controls-title">
+          <h2 id="controls-title">Controls</h2>
+          <dl>
+            <div><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/></svg>Computer</dt><dd>WASD or the arrow keys to walk, hold E or Space to sow, 1–7 to pick a seed, U for upgrades, B to build, click to place, mouse wheel to zoom, Esc to close a menu.</dd></div>
+            <div><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19"/><path d="M11 18h2"/></svg>Phone and tablet</dt><dd>Drag on the ground for a joystick, hold the round Så button to sow, pinch to zoom, and tap to pick and place. Works on the iPad.</dd></div>
+          </dl>
+        </section>
+        <a class="btn wide" href="play/">Play CloudFarm</a>
+
+      </aside>
+    </div>
+
+    <section class="wrap more" aria-labelledby="more-title">
+      <nav class="pager" aria-label="Previous and next game">
+        <a class="pg" href="../stale-light/" rel="prev"><span class="label">&lsaquo; Previous game / G01</span><b>Stale Light</b></a>
+        <a class="pg next" href="../blockhold/" rel="next"><span class="label">G13 / Next game &rsaquo;</span><b>Blockhold</b></a>
+      </nav>
+      <div class="title-row">
+        <h2 id="more-title"><span>//</span>More games</h2>
+        <a class="see-all label" href="../#games">See all 14 &rarr;</a>
+      </div>
+      <div class="grid">
+        <article class="card" data-slug="firnline" data-genre="Sports" data-tags="3D|Take your time|Reflexes|Multiplayer" style="--game:#ff5a1f">
+          <div class="frame"><img src="../firnline/cover.jpg" width="1600" height="900" alt="Firnline artwork: a skier in a striped sweater flies off a lip in a spread-eagle grab against a deep blue sky and snowy peaks, snow spraying behind." loading="lazy"></div>
+          <div class="meta">
+            <span class="no">G11 / Sports</span>
+            <h3><a class="card-link" href="../firnline/">Firnline</a></h3>
+            <a class="play" href="../firnline/play/" aria-label="Play Firnline"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+          </div>
+          <p class="stats" data-stats-for="firnline" hidden></p>
+        </article>
+        <article class="card" data-slug="bean-scramble" data-genre="Party" data-tags="Multiplayer|Vs computer|Reflexes|Unlockables|3D" style="--game:#6cb6ff">
+          <div class="frame"><img src="../bean-scramble/cover.jpg" width="1600" height="900" alt="Bean Scramble artwork: a gold bean wearing a crown leaps over a rolling striped log beside a ninja bean, other beans racing behind under a blue sky full of confetti." loading="lazy"></div>
+          <div class="meta">
+            <span class="no">G08 / Party</span>
+            <h3><a class="card-link" href="../bean-scramble/">Bean Scramble</a></h3>
+            <a class="play" href="../bean-scramble/play/" aria-label="Play Bean Scramble"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+          </div>
+          <p class="stats" data-stats-for="bean-scramble" hidden></p>
+        </article>
+        <article class="card" data-slug="kodeord" data-genre="Puzzle" data-tags="Thinking|Take your time|In Danish" style="--game:#3fcf8e">
+          <div class="frame"><img src="../kodeord/cover.jpg" width="1600" height="900" alt="Kodeord artwork: green letter tiles spelling HYGGE fly out toward you from the guess board, with yellow and grey tiles floating around." loading="lazy"></div>
+          <div class="meta">
+            <span class="no">G05 / Puzzle</span>
+            <h3><a class="card-link" href="../kodeord/">Kodeord</a></h3>
+            <a class="play" href="../kodeord/play/" aria-label="Play Kodeord"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+          </div>
+          <p class="stats" data-stats-for="kodeord" hidden></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-top">
+        <p>© 2026 Project Neutral</p>
+        <nav class="foot-links" aria-label="More">
+          <a href="../#games">All games</a>
+          <a href="#">Back to top</a>
+        </nav>
+      </div>
+    </div>
+    <p class="giant" aria-hidden="true"><span data-fit style="--len:7">Neutral</span></p>
+  </footer>
+  <script>
+    // Giant words fill the page's width exactly, like a poster, whatever the screen and font.
+    (function () {
+      var words = [].slice.call(document.querySelectorAll('[data-fit]'));
+      function fit() {
+        words.forEach(function (w) {
+          var box = w.parentNode, cs = getComputedStyle(box);
+          var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+          if (room <= 0 || room === w._room) return;
+          w.style.fontSize = '100px';
+          var width = w.getBoundingClientRect().width;
+          if (width > 0) { w.style.fontSize = (100 * room / width).toFixed(2) + 'px'; w._room = room; }
+        });
+      }
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { words.forEach(function (w) { w._room = 0; }); fit(); });
+      window.addEventListener('resize', fit);
+    })();
+  </script>
+
+</body>
+</html>

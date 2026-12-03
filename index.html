@@ -11,7 +11,7 @@
 <meta property="og:title" content="Project Neutral">
 <meta property="og:description" content="Free games you play in your browser. Nothing to install.">
 <meta property="og:url" content="https://v13games.github.io/">
-<meta property="og:image" content="https://v13games.github.io/blockhold/cover.jpg">
+<meta property="og:image" content="https://v13games.github.io/cloudfarm/cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23111816'%2F%3E%3Cpath%20d%3D'M2.8%208.5V2.8h5.7M23.5%202.8h5.7v5.7M29.2%2023.5v5.7h-5.7M8.5%2029.2H2.8v-5.7'%20fill%3D'none'%20stroke%3D'%23bfffa8'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M8%2024V8h4.4l7.2%2010.6V8H24v16h-4.4l-7.2-10.6V24z'%20fill%3D'%23bfffa8'%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,7 +53,7 @@
     <a class="brand" href="./"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23111816'%2F%3E%3Cpath%20d%3D'M2.8%208.5V2.8h5.7M23.5%202.8h5.7v5.7M29.2%2023.5v5.7h-5.7M8.5%2029.2H2.8v-5.7'%20fill%3D'none'%20stroke%3D'%23bfffa8'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M8%2024V8h4.4l7.2%2010.6V8H24v16h-4.4l-7.2-10.6V24z'%20fill%3D'%23bfffa8'%2F%3E%3C%2Fsvg%3E" width="24" height="24" alt=""><span>Project Neutral</span></a>
     <nav class="nav-links" aria-label="Main">
       <a class="link" href="#games">All games</a>
-      <a class="go" href="blockhold/play/">Play newest</a>
+      <a class="go" href="cloudfarm/play/">Play newest</a>
     </nav>
   </header>
 
@@ -72,20 +72,30 @@
 
     <section class="wrap games" id="games" aria-label="All games">
       <div class="title-row">
-        <p class="label">13 free games <span class="dim">/ nothing to install</span><span data-online hidden><span class="dim"> / </span><i class="dot" aria-hidden="true"></i><b>0</b> online</span></p>
+        <p class="label">14 free games <span class="dim">/ nothing to install</span><span data-online hidden><span class="dim"> / </span><i class="dot" aria-hidden="true"></i><b>0</b> online</span></p>
         <div class="chips" role="group" aria-label="Show games by type">
           <button type="button" class="chip tag-chip" id="tag-chip" hidden>#<b></b> <i aria-hidden="true">×</i></button>
-          <button type="button" class="chip" data-genre="all" aria-pressed="true">All <span>13</span></button>
+          <button type="button" class="chip" data-genre="all" aria-pressed="true">All <span>14</span></button>
           <button type="button" class="chip" data-genre="Arcade" aria-pressed="false">Arcade <span>3</span></button>
           <button type="button" class="chip" data-genre="Strategy" aria-pressed="false">Strategy <span>3</span></button>
           <button type="button" class="chip" data-genre="Party" aria-pressed="false">Party <span>2</span></button>
           <button type="button" class="chip" data-genre="Puzzle" aria-pressed="false">Puzzle <span>2</span></button>
           <button type="button" class="chip" data-genre="Casino" aria-pressed="false">Casino <span>1</span></button>
           <button type="button" class="chip" data-genre="Shooter" aria-pressed="false">Shooter <span>1</span></button>
+          <button type="button" class="chip" data-genre="Simulation" aria-pressed="false">Simulation <span>1</span></button>
           <button type="button" class="chip" data-genre="Sports" aria-pressed="false">Sports <span>1</span></button>
         </div>
       </div>
       <div class="grid">
+        <article class="card" data-slug="cloudfarm" data-genre="Simulation" data-tags="3D|Take your time|Unlockables|In Danish" style="--game:#ff7a1a">
+          <div class="frame"><img src="cloudfarm/cover.jpg" width="1600" height="900" alt="CloudFarm artwork: the orange farm robot's eye glows as it reaches out to harvest, tomato plants in front, a sprinkler arcing water past it and a greenhouse behind."></div>
+          <div class="meta">
+            <span class="no">G14 / Simulation</span>
+            <h3><a class="card-link" href="cloudfarm/">CloudFarm</a></h3>
+            <a class="play" href="cloudfarm/play/" aria-label="Play CloudFarm"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+          </div>
+          <p class="stats" data-stats-for="cloudfarm" hidden></p>
+        </article>
         <article class="card" data-slug="blockhold" data-genre="Strategy" data-tags="3D|Reflexes|Thinking" style="--game:#2f80ed">
           <div class="frame"><img src="blockhold/cover.jpg" width="1600" height="900" alt="Blockhold artwork: the blocky hero fires his blaster at a purple brute charging down the lane, sparks, grass and coins flying, the castle behind."></div>
           <div class="meta">
@@ -105,7 +115,7 @@
           <p class="stats" data-stats-for="pixel-dominion" hidden></p>
         </article>
         <article class="card" data-slug="firnline" data-genre="Sports" data-tags="3D|Take your time|Reflexes|Multiplayer" style="--game:#ff5a1f">
-          <div class="frame"><img src="firnline/cover.jpg" width="1600" height="900" alt="Firnline artwork: a skier in a striped sweater flies off a lip in a spread-eagle grab against a deep blue sky and snowy peaks, snow spraying behind."></div>
+          <div class="frame"><img src="firnline/cover.jpg" width="1600" height="900" alt="Firnline artwork: a skier in a striped sweater flies off a lip in a spread-eagle grab against a deep blue sky and snowy peaks, snow spraying behind." loading="lazy"></div>
           <div class="meta">
             <span class="no">G11 / Sports</span>
             <h3><a class="card-link" href="firnline/">Firnline</a></h3>
