@@ -1,134 +1,171 @@
 /* Shared by the homepage and every game page. build.js copies it to site/site.css.
-   The look, after biosis.dk: a dark green-black page in one lime colour, sharp corners, small mono labels in
-   capitals, dashed lines between rows, giant outlined words over full-width pictures, and a lime footer. */
+   The look, after odishon.com: a warm near-black page with a game picture blurred huge behind everything,
+   cream text, burnt orange for actions, light Manrope in spaced capitals, a thin serif for big headings,
+   and rounded pictures framed by small "+" marks. Made for beginners: clear labels, a visible menu, big
+   Play buttons and a way back on every page. */
 :root{
-  --bg:#111816; --panel:#151f1b; --panel-2:#1b2722;
-  --lime:#bfffa8; --white:#fffffa; --ink:#111816;
-  --text:var(--lime); --muted:#a3cf96; --dim:#6f9565;
-  --line:rgba(191,255,168,.16); --line-2:rgba(191,255,168,.42);
-  --accent:var(--lime); --accent-ink:var(--ink);
-  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --sans:'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif;
-  --track:.08em;
-  --gutter:clamp(16px,3vw,40px);
+  --bg:#1f1f1d; --bg-2:#282825; --card:rgba(249,246,238,.045);
+  --text:#f9f6ee; --muted:rgba(249,246,238,.74); --dim:rgba(249,246,238,.52);
+  --line:rgba(249,246,238,.14); --line-2:rgba(249,246,238,.3);
+  --accent:#c53716; --accent-hi:#de4520; --accent-ink:#fff8f0;
+  --sans:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:'Roboto Serif',Georgia,'Times New Roman',serif;
+  --track:.07em; --wide:.34em;
+  --radius:12px;
+  --gutter:clamp(16px,4vw,56px);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;background:var(--bg)}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:transparent;color:var(--text);font:300 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
 main{flex:1}
-::selection{background:var(--lime);color:var(--ink)}
+::selection{background:var(--accent);color:var(--accent-ink)}
 a{color:inherit}
-a:focus-visible,button:focus-visible,textarea:focus-visible{outline:1px solid var(--lime);outline-offset:3px}
-h1,h2,h3{margin:0;font-weight:700;text-wrap:balance}
-.wrap{position:relative;width:100%;max-width:1680px;margin-inline:auto;padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px}
+h1,h2,h3{margin:0;font-weight:300;text-wrap:balance}
+img{max-width:100%}
+.wrap{position:relative;width:100%;max-width:1440px;margin-inline:auto;padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-/* small capitals in mono: labels, numbers, menus */
-.label{font:400 12.5px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:500}
+.skip:focus{top:12px}
+/* small spaced capitals: labels, menus, buttons */
+.caps{font:400 12px/1.5 var(--sans);letter-spacing:var(--track);text-transform:uppercase}
 .dim{color:var(--dim)}
 
-/* top bar: the name on the left, a few words in small capitals on the right */
-.nav{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:20px}
-.brand{display:flex;align-items:center;gap:12px;min-width:0;color:var(--lime);text-decoration:none;font:700 clamp(15px,1.4vw,19px)/1 var(--sans);letter-spacing:.22em;text-transform:uppercase}
-.brand img{display:block;flex:none;width:24px;height:24px}
-.brand span{white-space:nowrap}
-.nav-links{display:flex;align-items:center;gap:clamp(16px,2.4vw,32px)}
-.nav-links a{color:var(--lime);font:400 13px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;white-space:nowrap}
-.nav-links a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
-/* the "play" link gets a small lit square, like a status light */
-.nav-links .go::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;background:var(--lime);vertical-align:1px;box-shadow:0 0 10px var(--lime)}
+/* The picture behind everything: the page's game cover, blurred and darkened. */
+.backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
+/* cheap to draw: a tiny picture blurred a little, then scaled up 18 times (the blur grows with it) */
+.backdrop img{position:absolute;left:50%;top:50%;width:160px;height:90px;max-width:none;object-fit:cover;filter:blur(4px) saturate(1.15) brightness(.62);transform:translate(-50%,-50%) scale(18)}
+.backdrop::after{content:"";position:absolute;inset:0;background:radial-gradient(130% 100% at 50% 10%,rgba(31,31,29,.08),rgba(31,31,29,.6) 78%),linear-gradient(180deg,rgba(31,31,29,.05),rgba(31,31,29,.45))}
 
-/* buttons: square. A lime one, and an outlined one */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 20px;border:1px solid var(--lime);border-radius:0;background:var(--lime);color:var(--ink);font:500 13px/1.2 var(--mono);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
-.btn:hover{background:var(--white);border-color:var(--white)}
-.btn.ghost{background:transparent;color:var(--lime);border-color:var(--line-2)}
-.btn.ghost:hover{background:rgba(191,255,168,.08);border-color:var(--lime)}
+/* Top bar: the name on the left, clear links and a labelled Menu button on the right. It stays at the top. */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(31,31,29,.62);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0;text-decoration:none;color:var(--text)}
+.brand img{display:block;flex:none;width:30px;height:30px;border-radius:7px}
+.brand span{font:300 15px/1 var(--sans);letter-spacing:var(--wide);text-transform:uppercase;white-space:nowrap}
+.nav-links{display:flex;align-items:center;gap:clamp(8px,1.6vw,22px)}
+.nav-links a{color:var(--muted);font:400 12.5px/1.5 var(--sans);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;white-space:nowrap;padding:8px 4px;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+.nav-links a:hover,.nav-links a[aria-current]{color:var(--text);border-bottom-color:var(--accent)}
+.menu-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px 0 14px;border:1px solid var(--line-2);border-radius:999px;background:rgba(249,246,238,.04);color:var(--text);font:500 12.5px/1 var(--sans);letter-spacing:var(--track);text-transform:uppercase;cursor:pointer;transition:border-color .15s,background-color .15s}
+.menu-btn:hover{border-color:var(--text);background:rgba(249,246,238,.08)}
+.menu-btn i{display:grid;gap:5px;width:18px}
+.menu-btn i::before,.menu-btn i::after{content:"";display:block;height:1.5px;background:currentColor}
+
+/* The full menu: every game, grouped by type, plus the main links. */
+.menu{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:rgba(24,24,22,.94);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);overflow-y:auto;overscroll-behavior:contain;animation:menu-in .25s ease both}
+@keyframes menu-in{from{opacity:0}}
+.menu-head{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;border-bottom:1px solid var(--line)}
+.menu-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:clamp(24px,5vw,80px);padding-block:clamp(28px,5vw,64px)}
+.menu-quick{display:grid;align-content:start;gap:4px}
+.menu-quick a{display:block;padding:10px 0;font:200 clamp(28px,3.4vw,44px)/1.15 var(--serif);text-decoration:none;color:var(--text);transition:color .15s}
+.menu-quick a:hover{color:var(--accent-hi)}
+.menu-quick p{margin:18px 0 0;color:var(--muted);font-size:15px;max-width:26em}
+.menu-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 36px}
+.menu-types h3{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--dim)}
+.menu-types ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.menu-types li{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.menu-types li a:first-child{padding:6px 0;font:300 17px/1.35 var(--sans);text-decoration:none;color:var(--text)}
+.menu-types li a:first-child:hover{color:var(--accent-hi)}
+.menu-types .mini-play{flex:none;padding:4px 10px;border:1px solid var(--line-2);border-radius:999px;color:var(--muted);font:500 11px/1.4 var(--sans);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none}
+.menu-types .mini-play:hover{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+html.menu-open{overflow:hidden}
+
+/* Buttons: a burnt-orange one for playing, and a quiet outlined one. Rounded, easy to hit. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 24px;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:var(--accent-ink);font:500 13px/1.2 var(--sans);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+.btn:hover{background:var(--accent-hi);border-color:var(--accent-hi)}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:rgba(249,246,238,.04);color:var(--text);border-color:var(--line-2)}
+.btn.ghost:hover{background:rgba(249,246,238,.1);border-color:var(--text)}
 .btn svg{flex:none}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:500 11px/1.5 var(--sans);letter-spacing:var(--track);text-transform:uppercase;white-space:nowrap}
 
-/* a small inverted label: "Newest game" */
-.new{display:inline-block;padding:3px 8px;background:var(--lime);color:var(--ink);font:500 11px/1.4 var(--mono);letter-spacing:var(--track);text-transform:uppercase;white-space:nowrap}
-
-/* pictures: sharp, with viewfinder corners that close in on hover */
-.frame{position:relative;overflow:hidden;background:var(--panel)}
-.frame img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.frame::after{--c:var(--lime);content:"";position:absolute;inset:14px;pointer-events:none;opacity:0;transition:opacity .2s,inset .3s cubic-bezier(.2,.8,.2,1);
+/* Pictures: rounded, inside a cell with small "+" marks at its corners. */
+.framed{position:relative}
+.framed::before{--c:var(--line-2);--m:-14px;content:"";position:absolute;inset:var(--m);pointer-events:none;
   background:
-    linear-gradient(var(--c),var(--c)) 0 0/18px 1px,linear-gradient(var(--c),var(--c)) 0 0/1px 18px,
-    linear-gradient(var(--c),var(--c)) 100% 0/18px 1px,linear-gradient(var(--c),var(--c)) 100% 0/1px 18px,
-    linear-gradient(var(--c),var(--c)) 0 100%/18px 1px,linear-gradient(var(--c),var(--c)) 0 100%/1px 18px,
-    linear-gradient(var(--c),var(--c)) 100% 100%/18px 1px,linear-gradient(var(--c),var(--c)) 100% 100%/1px 18px;
+    linear-gradient(var(--c),var(--c)) 0 6px/13px 1px,linear-gradient(var(--c),var(--c)) 6px 0/1px 13px,
+    linear-gradient(var(--c),var(--c)) 100% 6px/13px 1px,linear-gradient(var(--c),var(--c)) calc(100% - 6px) 0/1px 13px,
+    linear-gradient(var(--c),var(--c)) 0 calc(100% - 6px)/13px 1px,linear-gradient(var(--c),var(--c)) 6px 100%/1px 13px,
+    linear-gradient(var(--c),var(--c)) 100% calc(100% - 6px)/13px 1px,linear-gradient(var(--c),var(--c)) calc(100% - 6px) 100%/1px 13px;
   background-repeat:no-repeat}
+.pic{position:relative;display:block;overflow:hidden;border-radius:var(--radius);background:var(--bg-2);box-shadow:0 22px 50px -30px rgba(0,0,0,.9)}
+.pic img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .7s cubic-bezier(.2,.8,.2,1),filter .4s}
 
-/* giant outlined words that fill the page's width (a script fits them exactly; this guess comes first) */
-.giant{display:block;width:100%;max-width:1680px;margin:0 auto;padding-inline:max(var(--gutter),env(safe-area-inset-left,0px));line-height:0;pointer-events:none}
-/* Helvetica or Arial, as on biosis.dk: their letters are single shapes, so the outline has no stray lines
-   (web variable fonts draw overlapping parts, which an outline shows) */
-.giant [data-fit]{display:inline-block;white-space:nowrap;font:700 calc((min(100vw,1680px) - 2 * var(--gutter)) / (var(--len,5) * .7))/.8 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:0;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px var(--lime);-webkit-text-stroke-width:max(1.5px,.009em)}
+/* Section titles */
+.section-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 28px;margin-bottom:clamp(22px,3vw,36px)}
+.section-head h2{font:200 clamp(30px,3.6vw,48px)/1.1 var(--serif)}
+.section-head p{margin:6px 0 0;color:var(--muted)}
 
-/* section titles: "// Games" */
-.title-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;margin-bottom:clamp(18px,2.6vw,30px);min-width:0}
-.title-row h2{flex:none;font:400 12.5px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
-.title-row h2 span{color:var(--dim);margin-right:6px}
+/* Filters: type buttons and a search box */
+.finder{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;min-width:0;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:1px solid var(--line-2);border-radius:999px;background:rgba(249,246,238,.03);color:var(--text);font:400 12.5px/1.3 var(--sans);letter-spacing:var(--track);text-transform:uppercase;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.chip:hover{border-color:var(--text)}
+.chip span{color:var(--dim);font-size:11.5px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed="true"] span{color:rgba(255,248,240,.75)}
+.search{position:relative;flex:1 1 220px;max-width:340px}
+.search input{width:100%;min-height:44px;padding:10px 16px 10px 42px;border:1px solid var(--line-2);border-radius:999px;background:rgba(249,246,238,.04);color:var(--text);font:400 15px/1.3 var(--sans)}
+.search input::placeholder{color:var(--dim)}
+.search svg{position:absolute;left:15px;top:50%;margin-top:-8px;color:var(--dim);pointer-events:none}
 
-/* filter buttons */
-.chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:2px}
-.chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;border:1px solid var(--line-2);border-radius:0;background:transparent;color:var(--lime);font:400 12px/1.3 var(--mono);letter-spacing:var(--track);text-transform:uppercase;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
-.chip:hover{border-color:var(--lime)}
-.chip span{color:var(--dim);font-size:11px}
-.chip[aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
-.chip[aria-pressed="true"] span{color:rgba(17,24,22,.6)}
-
-/* the games: a grid of pictures, each with its number, name, type and a Play button. The name's link covers
-   the whole tile (to the game's page); the Play button sits above it and opens the game straight away. */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:clamp(30px,3.2vw,48px) clamp(16px,2vw,28px)}
+/* The games: rounded pictures in a grid, each with its name, type and a Play button. The name's link covers
+   the whole card (to the game's page); the Play button sits above it and opens the game straight away. */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(38px,4vw,60px) clamp(28px,3vw,48px);padding:14px}
 .card{position:relative;display:flex;flex-direction:column;min-width:0}
-.card:has(.card-link:focus-visible){outline:1px solid var(--lime);outline-offset:6px}
-.meta{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:14px 0 16px;border-bottom:1px dashed var(--line-2)}
-.meta .no{grid-column:1;color:var(--dim);font:400 12px/1.4 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
-/* the game's own colour, as a small square beside its number */
-.meta .no::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;background:var(--game,var(--lime));vertical-align:0}
-.meta h3{grid-column:1;font:400 clamp(20px,1.7vw,24px)/1.2 var(--mono);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
-.card-link{text-decoration:none;outline:none;transition:color .15s}
-.card-link::after{content:"";position:absolute;inset:0;z-index:1}
-.card:hover .card-link{color:var(--white)}
-.play{grid-column:2;grid-row:1/3;position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid var(--line-2);color:var(--lime);font:500 12px/1.2 var(--mono);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
-.card:hover .play{border-color:var(--lime)}
-.play:hover{background:var(--lime);color:var(--ink)}
-.card .stats{margin-top:10px}
-.card:hover .frame img{transform:scale(1.04)}
-.card:hover .frame::after{opacity:1;inset:9px}
-
-/* tags: clicking one shows every game that has it */
-.tags{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:auto 0 0;padding:8px 0 0}
-.tags a{position:relative;z-index:2;color:var(--dim);font:400 11.5px/1.6 var(--mono);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;transition:color .15s}
-.tags a::before{content:"#"}
-.tags a:hover{color:var(--lime);text-decoration:underline;text-underline-offset:4px}
+.card:has(.card-link:focus-visible) .pic{outline:2px solid var(--accent-hi);outline-offset:4px}
+.card-body{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:18px 2px 0}
+.card h3{grid-column:1;font:300 19px/1.25 var(--sans);letter-spacing:var(--track);text-transform:uppercase;overflow-wrap:anywhere}
+.card-link{text-decoration:none;outline:none}
+.card-link::after{content:"";position:absolute;inset:-14px;z-index:1}
+.card-meta{grid-column:1;margin:0;color:var(--dim);font:400 12px/1.5 var(--sans);letter-spacing:var(--track);text-transform:uppercase}
+.card-meta i,.type-dot{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--game,var(--accent));vertical-align:1px}
+.card-play{grid-column:2;grid-row:1/3;position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border:1px solid var(--line-2);border-radius:999px;color:var(--text);font:500 12px/1 var(--sans);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;transition:background-color .15s,border-color .15s,color .15s}
+.card:hover .card-play{border-color:var(--accent)}
+.card-play:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card:hover .pic img{transform:scale(1.045)}
+.card:hover h3{color:#fff}
+.card .stats{margin-top:8px;padding-inline:2px}
 
 /* live numbers (stats.js): players, stars, playing now */
-.stats{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;color:var(--muted);font:400 12px/1.5 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
-.meta .stats{font:400 12px/1.5 var(--mono);color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;color:var(--muted);font:400 12px/1.5 var(--sans);letter-spacing:var(--track);text-transform:uppercase}
 .stats span{white-space:nowrap}
-.stat-stars{color:var(--white)}
-.stat-live{color:var(--lime)}
-.stat-live::before{content:"";display:inline-block;width:6px;height:6px;margin-right:7px;background:var(--lime);box-shadow:0 0 8px var(--lime);vertical-align:1px}
+.stat-stars{color:#ffd9a8}
+.stat-live::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#7bd389;vertical-align:1px}
 
-/* footer: a solid lime block with dark type, like the end of a printed page */
-.foot{margin-top:clamp(56px,8vw,120px);background:var(--lime);color:var(--ink);overflow:hidden}
-.foot a{color:var(--ink)}
-.foot-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px 40px;padding-top:28px;font:400 12.5px/1.7 var(--mono);letter-spacing:var(--track);text-transform:uppercase}
-.foot-top p{margin:0}
-.foot-links{display:flex;flex-wrap:wrap;gap:6px 28px}
-.foot-links a{text-decoration:none}
-.foot-links a:hover{text-decoration:underline;text-underline-offset:4px}
-.foot .credit{margin:14px 0 0;font:400 12.5px/1.5 var(--sans)}
-.foot .giant{padding-top:clamp(28px,6vw,88px);padding-bottom:max(clamp(10px,1.4vw,22px),env(safe-area-inset-bottom,0px))}
-.foot .giant [data-fit]{-webkit-text-stroke-color:var(--ink)}
+/* tags: clicking one shows every game that has it */
+.tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+.tags a{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:400 12px/1.4 var(--sans);letter-spacing:var(--track);text-transform:uppercase;text-decoration:none;transition:border-color .15s,color .15s}
+.tags a:hover{border-color:var(--accent);color:var(--text)}
 
-@media (max-width:720px){
-  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px}
-  .chips::-webkit-scrollbar{display:none}
-  .title-row{display:grid}
+/* Footer: the name, a short line, links to every type and help, and a small orange mark. */
+.foot{margin-top:clamp(64px,9vw,140px);border-top:1px solid var(--line);background:rgba(20,20,18,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.foot-grid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px clamp(24px,5vw,80px);padding-block:clamp(40px,6vw,72px)}
+.foot-brand p{margin:14px 0 0;max-width:26em;color:var(--muted)}
+.foot h2{margin-bottom:12px;color:var(--dim)}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.foot ul a{text-decoration:none;color:var(--text)}
+.foot ul a:hover{color:var(--accent-hi)}
+.foot-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;padding-block:18px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--dim)}
+.foot-bottom p{margin:0}
+
+@media (max-width:1180px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .nav-links .link{display:none}
+  .menu-main{grid-template-columns:minmax(0,1fr)}
+  .foot-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .foot-brand{grid-column:1/-1}
 }
-@media (max-width:420px){.nav-links .link{display:none}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.play,.btn,.chip,.tags a,.frame img,.frame::after,.card-link{transition:none}.card:hover .frame img{transform:none}}
+@media (max-width:640px){
+  .grid{grid-template-columns:minmax(0,1fr);padding:12px}
+  .brand span{font-size:12px;letter-spacing:.2em}
+  .section-head>*{min-width:0;width:100%}
+  .finder{flex:1 1 100%}
+  .search{max-width:none;flex-basis:100%}
+  .chips{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
+  .chips::-webkit-scrollbar{display:none}
+}
+@media (max-width:350px){.brand span{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.menu{animation:none}.pic img,.btn,.chip,.card-play,.tags a{transition:none}.card:hover .pic img{transform:none}}

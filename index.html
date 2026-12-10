@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Project Neutral</title>
+<title>Project Neutral · Free browser games</title>
 <meta name="description" content="Free games you play in your browser. Nothing to install.">
-<meta name="theme-color" content="#111816">
+<meta name="theme-color" content="#1f1f1d">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Project Neutral">
 <meta property="og:title" content="Project Neutral">
@@ -13,246 +13,377 @@
 <meta property="og:url" content="https://v13games.github.io/">
 <meta property="og:image" content="https://v13games.github.io/cloudfarm/cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23111816'%2F%3E%3Cpath%20d%3D'M2.8%208.5V2.8h5.7M23.5%202.8h5.7v5.7M29.2%2023.5v5.7h-5.7M8.5%2029.2H2.8v-5.7'%20fill%3D'none'%20stroke%3D'%23bfffa8'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M8%2024V8h4.4l7.2%2010.6V8H24v16h-4.4l-7.2-10.6V24z'%20fill%3D'%23bfffa8'%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@200;400;500;700&family=Inter+Tight:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..600&family=Roboto+Serif:opsz,wght@8..144,200..300&display=swap">
 <link rel="stylesheet" href="site.css">
 <style>
-/* Homepage, kept simple: the word GAMES outlined across the top, one short line with the type filters,
-   and then every game as a picture you can click. */
-.top .giant{padding-top:clamp(6px,1.6vw,20px);animation:fade 1s ease both}
-.top .giant [data-fit]{filter:drop-shadow(0 0 16px rgba(191,255,168,.16))}
-@keyframes fade{from{opacity:0}}
-.games{padding-top:clamp(28px,4vw,56px);scroll-margin-top:16px}
-.title-row .label{margin:0}
-.dot{display:inline-block;width:7px;height:7px;margin:0 8px 0 4px;background:var(--lime);box-shadow:0 0 10px var(--lime);vertical-align:0}
-.tag-chip{border-color:var(--lime);padding-right:10px}
+/* Homepage: a welcome over the newest game's picture, three easy steps, then every game with type buttons
+   and a search box. */
+.hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(470px,76svh,820px);overflow:hidden}
+.hero-pic{position:absolute;inset:0;z-index:-1}
+.hero-pic img{display:block;width:100%;height:100%;object-fit:cover;filter:brightness(.6) saturate(1.1);animation:hero-in 1.8s cubic-bezier(.2,.8,.2,1) both}
+.hero-pic::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(31,31,29,.82) 0%,rgba(31,31,29,.5) 45%,rgba(31,31,29,.05) 80%),
+  linear-gradient(180deg,rgba(31,31,29,.2) 0%,rgba(31,31,29,0) 40%,rgba(31,31,29,.7) 82%,var(--bg) 100%)}
+@keyframes hero-in{from{transform:scale(1.07);opacity:.3}}
+.hero-in{padding-block:clamp(56px,9vw,120px)}
+.hero-eyebrow{margin:0;color:var(--muted)}
+.hero-eyebrow b{font-weight:500;color:var(--text)}
+.hero h1{margin-top:16px;font:200 clamp(50px,8.2vw,128px)/.98 var(--serif);letter-spacing:-.015em}
+.hero h1 em{font-style:normal;color:#ffb48f}
+.hero-lede{max-width:33em;margin:24px 0 0;color:var(--muted);font-size:clamp(16px,1.45vw,19px)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.hero-actions .btn{min-height:54px;padding:14px 28px}
+.hero-live{display:inline-flex;align-items:center;gap:8px;margin-left:14px}
+.hero-live i{width:7px;height:7px;border-radius:50%;background:#7bd389}
+
+/* How it works: three steps for someone new */
+.help{padding-block:clamp(34px,5vw,64px) 0;scroll-margin-top:84px}
+.steps3{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+.steps3 li{padding:24px 26px 26px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(31,31,29,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.steps3 b{display:block;font:200 46px/1 var(--serif);color:#ff8a5c}
+.steps3 h3{margin:16px 0 6px;font:500 14px/1.4 var(--sans);letter-spacing:var(--track);text-transform:uppercase}
+.steps3 p{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+
+.games{padding-top:clamp(56px,8vw,110px);scroll-margin-top:72px}
+.games .section-head{align-items:end}
+.tag-chip{border-color:var(--accent);padding-right:12px}
 .tag-chip b{font-weight:500}
-.tag-chip i{font-style:normal;font-size:15px;line-height:1}
-.empty{padding:44px 20px;text-align:center;border-top:1px dashed var(--line-2);border-bottom:1px dashed var(--line-2)}
-.empty p{margin:0 0 16px}
+.tag-chip i{font-style:normal;font-size:16px;line-height:1}
+.empty{margin-top:10px;padding:48px 20px;text-align:center;border:1px dashed var(--line-2);border-radius:var(--radius)}
+.empty p{margin:0 0 16px;color:var(--muted)}
 
 /* Most played (stats.js) */
-.popular{padding-top:clamp(28px,4vw,56px)}
-.rank{list-style:none;margin:0;padding:0;border-bottom:1px dashed var(--line-2)}
-.rank-row{display:grid;grid-template-columns:64px minmax(0,1fr) 112px;column-gap:clamp(12px,2vw,24px);align-items:center;padding-block:12px;border-top:1px dashed var(--line-2);text-decoration:none}
-.rank-row:hover b{color:var(--white)}
-.rank-n{font:400 12.5px/1.5 var(--mono);letter-spacing:var(--track)}
-.rank-n::before{content:"No. "}
-.rank-row img{grid-column:3;grid-row:1;display:block;width:112px;height:63px;object-fit:cover}
+.popular{padding-top:clamp(56px,8vw,110px)}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rank-row{display:grid;grid-template-columns:52px minmax(0,1fr) 120px;column-gap:18px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);text-decoration:none}
+.rank-row:hover{border-color:var(--line-2)}
+.rank-n{font:200 30px/1 var(--serif);color:#ff8a5c}
+.rank-row img{grid-column:3;grid-row:1;display:block;width:120px;height:68px;object-fit:cover;border-radius:8px}
 .rank-text{grid-column:2;grid-row:1;display:grid;gap:4px;min-width:0}
-.rank-text b{font:400 clamp(18px,1.6vw,22px)/1.2 var(--mono);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:520px){.rank-row{grid-template-columns:52px minmax(0,1fr) 80px}.rank-row img{width:80px;height:45px}}
-@media (prefers-reduced-motion:reduce){.top .giant{animation:none}}
+.rank-text b{font:300 19px/1.25 var(--sans);letter-spacing:var(--track);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width:820px){.steps3{grid-template-columns:minmax(0,1fr)}.hero-pic::after{background:linear-gradient(180deg,rgba(31,31,29,.55) 0%,rgba(31,31,29,.45) 50%,rgba(31,31,29,.8) 85%,var(--bg) 100%)}}
+@media (max-width:520px){.hero-actions .btn{flex:1 1 100%}.rank-row{grid-template-columns:40px minmax(0,1fr) 84px}.rank-row img{width:84px;height:47px}}
+@media (prefers-reduced-motion:reduce){.hero-pic img{animation:none}}
 </style>
 </head>
 <body>
   <!-- This page is generated. To change the games on it, edit games.json and run: node build.js -->
-  <header class="wrap nav">
-    <a class="brand" href="./"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20fill%3D'%23111816'%2F%3E%3Cpath%20d%3D'M2.8%208.5V2.8h5.7M23.5%202.8h5.7v5.7M29.2%2023.5v5.7h-5.7M8.5%2029.2H2.8v-5.7'%20fill%3D'none'%20stroke%3D'%23bfffa8'%20stroke-width%3D'1.6'%2F%3E%3Cpath%20d%3D'M8%2024V8h4.4l7.2%2010.6V8H24v16h-4.4l-7.2-10.6V24z'%20fill%3D'%23bfffa8'%2F%3E%3C%2Fsvg%3E" width="24" height="24" alt=""><span>Project Neutral</span></a>
-    <nav class="nav-links" aria-label="Main">
-      <a class="link" href="#games">All games</a>
-      <a class="go" href="cloudfarm/play/">Play newest</a>
-    </nav>
+  <div class="backdrop" aria-hidden="true"><img src="cloudfarm/cover.jpg" alt=""></div>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="./"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E" width="30" height="30" alt=""><span>Project Neutral</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <a class="link" href="#games">All games</a>
+        <a class="link" href="cloudfarm/">Newest</a>
+        <a class="link" href="#help">How it works</a>
+        <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu"><i aria-hidden="true"></i>Menu</button>
+      </nav>
+    </div>
   </header>
 
-  <main>
-    <section class="top">
-      <h1 class="giant"><span class="sr-only">Project Neutral: free games for the browser</span><span data-fit aria-hidden="true" style="--len:5">Games</span></h1>
+  <main id="main">
+    <section class="hero" aria-labelledby="welcome">
+      <div class="hero-pic" aria-hidden="true"><img src="cloudfarm/cover.jpg" width="1600" height="900" alt="" fetchpriority="high"></div>
+      <div class="wrap hero-in">
+        <p class="caps hero-eyebrow"><b>14 free games</b> · no download<span class="hero-live" data-online hidden><i aria-hidden="true"></i><b>0</b> playing now</span></p>
+        <h1 id="welcome">Pick a game.<br><em>Press play.</em></h1>
+        <p class="hero-lede">Every game here runs right in your browser, on a computer, a tablet or a phone. Nothing to install, nothing to pay.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#games">See all games</a>
+          <a class="btn ghost" href="cloudfarm/">Newest: CloudFarm</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap help" id="help" aria-labelledby="help-title">
+      <h2 id="help-title" class="sr-only">How it works</h2>
+      <ol class="steps3">
+        <li><b aria-hidden="true">01</b><h3>Pick a game</h3><p>Scroll the list below, tap a type like Puzzle or Party, or search for a name.</p></li>
+        <li><b aria-hidden="true">02</b><h3>Press Play</h3><p>Play opens the game at once. Tap the picture instead to read how to play and see the controls first.</p></li>
+        <li><b aria-hidden="true">03</b><h3>Play anywhere</h3><p>Every game runs in your browser. On a phone or a tablet, turn it sideways for the biggest view.</p></li>
+      </ol>
     </section>
 
     <!-- Filled in by stats.js once there are players to count -->
     <section class="wrap popular" id="popular" aria-labelledby="popular-title" hidden>
-      <div class="title-row">
-        <h2 id="popular-title"><span>//</span>Most played</h2>
-      </div>
+      <div class="section-head"><h2 id="popular-title">Most played</h2></div>
       <ol class="rank"></ol>
     </section>
 
-    <section class="wrap games" id="games" aria-label="All games">
-      <div class="title-row">
-        <p class="label">14 free games <span class="dim">/ nothing to install</span><span data-online hidden><span class="dim"> / </span><i class="dot" aria-hidden="true"></i><b>0</b> online</span></p>
-        <div class="chips" role="group" aria-label="Show games by type">
-          <button type="button" class="chip tag-chip" id="tag-chip" hidden>#<b></b> <i aria-hidden="true">×</i></button>
-          <button type="button" class="chip" data-genre="all" aria-pressed="true">All <span>14</span></button>
-          <button type="button" class="chip" data-genre="Arcade" aria-pressed="false">Arcade <span>3</span></button>
-          <button type="button" class="chip" data-genre="Strategy" aria-pressed="false">Strategy <span>3</span></button>
-          <button type="button" class="chip" data-genre="Party" aria-pressed="false">Party <span>2</span></button>
-          <button type="button" class="chip" data-genre="Puzzle" aria-pressed="false">Puzzle <span>2</span></button>
-          <button type="button" class="chip" data-genre="Casino" aria-pressed="false">Casino <span>1</span></button>
-          <button type="button" class="chip" data-genre="Shooter" aria-pressed="false">Shooter <span>1</span></button>
-          <button type="button" class="chip" data-genre="Simulation" aria-pressed="false">Simulation <span>1</span></button>
-          <button type="button" class="chip" data-genre="Sports" aria-pressed="false">Sports <span>1</span></button>
+    <section class="wrap games" id="games" aria-labelledby="games-title">
+      <div class="section-head">
+        <div>
+          <h2 id="games-title">All games</h2>
+          <p>14 games, newest first. Tap a type to narrow the list.</p>
+        </div>
+        <div class="finder">
+          <div class="chips" role="group" aria-label="Show games by type">
+            <button type="button" class="chip tag-chip" id="tag-chip" hidden>#<b></b> <i aria-hidden="true">&times;</i></button>
+            <button type="button" class="chip" data-genre="all" aria-pressed="true">All <span>14</span></button>
+            <button type="button" class="chip" data-genre="Arcade" aria-pressed="false">Arcade <span>3</span></button>
+            <button type="button" class="chip" data-genre="Strategy" aria-pressed="false">Strategy <span>3</span></button>
+            <button type="button" class="chip" data-genre="Party" aria-pressed="false">Party <span>2</span></button>
+            <button type="button" class="chip" data-genre="Puzzle" aria-pressed="false">Puzzle <span>2</span></button>
+            <button type="button" class="chip" data-genre="Casino" aria-pressed="false">Casino <span>1</span></button>
+            <button type="button" class="chip" data-genre="Shooter" aria-pressed="false">Shooter <span>1</span></button>
+            <button type="button" class="chip" data-genre="Simulation" aria-pressed="false">Simulation <span>1</span></button>
+            <button type="button" class="chip" data-genre="Sports" aria-pressed="false">Sports <span>1</span></button>
+          </div>
+          <label class="search">
+            <span class="sr-only">Search games</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input type="search" id="q" placeholder="Search games" autocomplete="off" enterkeyhint="search">
+          </label>
         </div>
       </div>
       <div class="grid">
-        <article class="card" data-slug="cloudfarm" data-genre="Simulation" data-tags="3D|Take your time|Unlockables|In Danish" style="--game:#ff7a1a">
-          <div class="frame"><img src="cloudfarm/cover.jpg" width="1600" height="900" alt="CloudFarm artwork: the orange farm robot's eye glows as it reaches out to harvest, tomato plants in front, a sprinkler arcing water past it and a greenhouse behind."></div>
-          <div class="meta">
-            <span class="no">G14 / Simulation</span>
+        <article class="card framed" data-slug="cloudfarm" data-genre="Simulation" data-tags="3D|Take your time|Unlockables|In Danish" data-name="cloudfarm simulation 3d take your time unlockables in danish" style="--game:#ff7a1a">
+          <span class="pic"><img src="cloudfarm/cover.jpg" width="1600" height="900" alt="CloudFarm artwork: the orange farm robot's eye glows as it reaches out to harvest, tomato plants in front, a sprinkler arcing water past it and a greenhouse behind."></span>
+          <div class="card-body">
             <h3><a class="card-link" href="cloudfarm/">CloudFarm</a></h3>
-            <a class="play" href="cloudfarm/play/" aria-label="Play CloudFarm"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Simulation · 3D · Take your time</p>
+            <a class="card-play" href="cloudfarm/play/" aria-label="Play CloudFarm"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="cloudfarm" hidden></p>
         </article>
-        <article class="card" data-slug="blockhold" data-genre="Strategy" data-tags="3D|Reflexes|Thinking" style="--game:#2f80ed">
-          <div class="frame"><img src="blockhold/cover.jpg" width="1600" height="900" alt="Blockhold artwork: the blocky hero fires his blaster at a purple brute charging down the lane, sparks, grass and coins flying, the castle behind."></div>
-          <div class="meta">
-            <span class="no">G13 / Strategy</span>
+        <article class="card framed" data-slug="blockhold" data-genre="Strategy" data-tags="3D|Reflexes|Thinking" data-name="blockhold strategy 3d reflexes thinking" style="--game:#2f80ed">
+          <span class="pic"><img src="blockhold/cover.jpg" width="1600" height="900" alt="Blockhold artwork: the blocky hero fires his blaster at a purple brute charging down the lane, sparks, grass and coins flying, the castle behind."></span>
+          <div class="card-body">
             <h3><a class="card-link" href="blockhold/">Blockhold</a></h3>
-            <a class="play" href="blockhold/play/" aria-label="Play Blockhold"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Strategy · 3D · Reflexes</p>
+            <a class="card-play" href="blockhold/play/" aria-label="Play Blockhold"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="blockhold" hidden></p>
         </article>
-        <article class="card" data-slug="pixel-dominion" data-genre="Strategy" data-tags="Multiplayer|Vs computer|Thinking|Unlockables" style="--game:#4fa3ff">
-          <div class="frame"><img src="pixel-dominion/cover.jpg" width="1600" height="900" alt="Pixel Dominion artwork: a nuke billows up over a voxel map of colourful nations while missiles arc across the night sky."></div>
-          <div class="meta">
-            <span class="no">G12 / Strategy</span>
+        <article class="card framed" data-slug="pixel-dominion" data-genre="Strategy" data-tags="Multiplayer|Vs computer|Thinking|Unlockables" data-name="pixel dominion strategy multiplayer vs computer thinking unlockables" style="--game:#4fa3ff">
+          <span class="pic"><img src="pixel-dominion/cover.jpg" width="1600" height="900" alt="Pixel Dominion artwork: a nuke billows up over a voxel map of colourful nations while missiles arc across the night sky."></span>
+          <div class="card-body">
             <h3><a class="card-link" href="pixel-dominion/">Pixel Dominion</a></h3>
-            <a class="play" href="pixel-dominion/play/" aria-label="Play Pixel Dominion"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Strategy · Multiplayer · Vs computer</p>
+            <a class="card-play" href="pixel-dominion/play/" aria-label="Play Pixel Dominion"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="pixel-dominion" hidden></p>
         </article>
-        <article class="card" data-slug="firnline" data-genre="Sports" data-tags="3D|Take your time|Reflexes|Multiplayer" style="--game:#ff5a1f">
-          <div class="frame"><img src="firnline/cover.jpg" width="1600" height="900" alt="Firnline artwork: a skier in a striped sweater flies off a lip in a spread-eagle grab against a deep blue sky and snowy peaks, snow spraying behind." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G11 / Sports</span>
+        <article class="card framed" data-slug="firnline" data-genre="Sports" data-tags="3D|Take your time|Reflexes|Multiplayer" data-name="firnline sports 3d take your time reflexes multiplayer" style="--game:#ff5a1f">
+          <span class="pic"><img src="firnline/cover.jpg" width="1600" height="900" alt="Firnline artwork: a skier in a striped sweater flies off a lip in a spread-eagle grab against a deep blue sky and snowy peaks, snow spraying behind." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="firnline/">Firnline</a></h3>
-            <a class="play" href="firnline/play/" aria-label="Play Firnline"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Sports · 3D · Take your time</p>
+            <a class="card-play" href="firnline/play/" aria-label="Play Firnline"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="firnline" hidden></p>
         </article>
-        <article class="card" data-slug="strafe-arena" data-genre="Shooter" data-tags="Multiplayer|Vs computer|Reflexes|3D" style="--game:#ff9f43">
-          <div class="frame"><img src="strafe-arena/cover.jpg" width="1600" height="900" alt="Strafe Arena artwork: cartoon cowboys in blue hats trade fire in a ruined street, a bright tracer flying between them." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G10 / Shooter</span>
+        <article class="card framed" data-slug="strafe-arena" data-genre="Shooter" data-tags="Multiplayer|Vs computer|Reflexes|3D" data-name="strafe arena shooter multiplayer vs computer reflexes 3d" style="--game:#ff9f43">
+          <span class="pic"><img src="strafe-arena/cover.jpg" width="1600" height="900" alt="Strafe Arena artwork: cartoon cowboys in blue hats trade fire in a ruined street, a bright tracer flying between them." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="strafe-arena/">Strafe Arena</a></h3>
-            <a class="play" href="strafe-arena/play/" aria-label="Play Strafe Arena"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Shooter · Multiplayer · Vs computer</p>
+            <a class="card-play" href="strafe-arena/play/" aria-label="Play Strafe Arena"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="strafe-arena" hidden></p>
         </article>
-        <article class="card" data-slug="voidlings" data-genre="Party" data-tags="Multiplayer|Vs computer|Thinking|Unlockables" style="--game:#8ca0ff">
-          <div class="frame"><img src="voidlings/cover.jpg" width="1600" height="900" alt="Voidlings artwork: round little crewmates gather around the meeting table and its red emergency button, while a dark figure with glowing red eyes watches from behind." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G09 / Party</span>
+        <article class="card framed" data-slug="voidlings" data-genre="Party" data-tags="Multiplayer|Vs computer|Thinking|Unlockables" data-name="voidlings party multiplayer vs computer thinking unlockables" style="--game:#8ca0ff">
+          <span class="pic"><img src="voidlings/cover.jpg" width="1600" height="900" alt="Voidlings artwork: round little crewmates gather around the meeting table and its red emergency button, while a dark figure with glowing red eyes watches from behind." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="voidlings/">Voidlings</a></h3>
-            <a class="play" href="voidlings/play/" aria-label="Play Voidlings"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Party · Multiplayer · Vs computer</p>
+            <a class="card-play" href="voidlings/play/" aria-label="Play Voidlings"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="voidlings" hidden></p>
         </article>
-        <article class="card" data-slug="bean-scramble" data-genre="Party" data-tags="Multiplayer|Vs computer|Reflexes|Unlockables|3D" style="--game:#6cb6ff">
-          <div class="frame"><img src="bean-scramble/cover.jpg" width="1600" height="900" alt="Bean Scramble artwork: a gold bean wearing a crown leaps over a rolling striped log beside a ninja bean, other beans racing behind under a blue sky full of confetti." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G08 / Party</span>
+        <article class="card framed" data-slug="bean-scramble" data-genre="Party" data-tags="Multiplayer|Vs computer|Reflexes|Unlockables|3D" data-name="bean scramble party multiplayer vs computer reflexes unlockables 3d" style="--game:#6cb6ff">
+          <span class="pic"><img src="bean-scramble/cover.jpg" width="1600" height="900" alt="Bean Scramble artwork: a gold bean wearing a crown leaps over a rolling striped log beside a ninja bean, other beans racing behind under a blue sky full of confetti." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="bean-scramble/">Bean Scramble</a></h3>
-            <a class="play" href="bean-scramble/play/" aria-label="Play Bean Scramble"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Party · Multiplayer · Vs computer</p>
+            <a class="card-play" href="bean-scramble/play/" aria-label="Play Bean Scramble"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="bean-scramble" hidden></p>
         </article>
-        <article class="card" data-slug="orechip" data-genre="Casino" data-tags="Virtual coins only|Take your time" style="--game:#f5c451">
-          <div class="frame"><img src="orechip/cover.jpg" width="1600" height="900" alt="OreChip Casino artwork: green gems burst out of a dark Mines board with gold coins and casino chips flying and a glowing roulette wheel behind." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G07 / Casino</span>
+        <article class="card framed" data-slug="orechip" data-genre="Casino" data-tags="Virtual coins only|Take your time" data-name="orechip casino casino virtual coins only take your time" style="--game:#f5c451">
+          <span class="pic"><img src="orechip/cover.jpg" width="1600" height="900" alt="OreChip Casino artwork: green gems burst out of a dark Mines board with gold coins and casino chips flying and a glowing roulette wheel behind." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="orechip/">OreChip Casino</a></h3>
-            <a class="play" href="orechip/play/" aria-label="Play OreChip Casino"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Casino · Virtual coins only · Take your time</p>
+            <a class="card-play" href="orechip/play/" aria-label="Play OreChip Casino"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="orechip" hidden></p>
         </article>
-        <article class="card" data-slug="tessera" data-genre="Puzzle" data-tags="Thinking|Take your time|Endless" style="--game:#a78bfa">
-          <div class="frame"><img src="tessera/cover.jpg" width="1600" height="900" alt="Tessera artwork: a full row of glowing neon blocks bursts off the 8 by 8 board on a pink grid while a piece hovers, ready to land." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G06 / Puzzle</span>
+        <article class="card framed" data-slug="tessera" data-genre="Puzzle" data-tags="Thinking|Take your time|Endless" data-name="tessera puzzle thinking take your time endless" style="--game:#a78bfa">
+          <span class="pic"><img src="tessera/cover.jpg" width="1600" height="900" alt="Tessera artwork: a full row of glowing neon blocks bursts off the 8 by 8 board on a pink grid while a piece hovers, ready to land." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="tessera/">Tessera</a></h3>
-            <a class="play" href="tessera/play/" aria-label="Play Tessera"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Puzzle · Thinking · Take your time</p>
+            <a class="card-play" href="tessera/play/" aria-label="Play Tessera"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="tessera" hidden></p>
         </article>
-        <article class="card" data-slug="kodeord" data-genre="Puzzle" data-tags="Thinking|Take your time|In Danish" style="--game:#3fcf8e">
-          <div class="frame"><img src="kodeord/cover.jpg" width="1600" height="900" alt="Kodeord artwork: green letter tiles spelling HYGGE fly out toward you from the guess board, with yellow and grey tiles floating around." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G05 / Puzzle</span>
+        <article class="card framed" data-slug="kodeord" data-genre="Puzzle" data-tags="Thinking|Take your time|In Danish" data-name="kodeord puzzle thinking take your time in danish" style="--game:#3fcf8e">
+          <span class="pic"><img src="kodeord/cover.jpg" width="1600" height="900" alt="Kodeord artwork: green letter tiles spelling HYGGE fly out toward you from the guess board, with yellow and grey tiles floating around." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="kodeord/">Kodeord</a></h3>
-            <a class="play" href="kodeord/play/" aria-label="Play Kodeord"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Puzzle · Thinking · Take your time</p>
+            <a class="card-play" href="kodeord/play/" aria-label="Play Kodeord"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="kodeord" hidden></p>
         </article>
-        <article class="card" data-slug="zigwave" data-genre="Arcade" data-tags="One button|Reflexes|Unlockables" style="--game:#ff5c9a">
-          <div class="frame"><img src="zigwave/cover.jpg" width="1600" height="900" alt="ZIGWAVE artwork: a glowing cyan dart zigzags at 45 degrees through a neon pink corridor, trailing light and sparks." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G04 / Arcade</span>
+        <article class="card framed" data-slug="zigwave" data-genre="Arcade" data-tags="One button|Reflexes|Unlockables" data-name="zigwave arcade one button reflexes unlockables" style="--game:#ff5c9a">
+          <span class="pic"><img src="zigwave/cover.jpg" width="1600" height="900" alt="ZIGWAVE artwork: a glowing cyan dart zigzags at 45 degrees through a neon pink corridor, trailing light and sparks." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="zigwave/">ZIGWAVE</a></h3>
-            <a class="play" href="zigwave/play/" aria-label="Play ZIGWAVE"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Arcade · One button · Reflexes</p>
+            <a class="card-play" href="zigwave/play/" aria-label="Play ZIGWAVE"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="zigwave" hidden></p>
         </article>
-        <article class="card" data-slug="flipklods" data-genre="Arcade" data-tags="One button|Endless|Reflexes|In Danish" style="--game:#ffd23f">
-          <div class="frame"><img src="flipklods/cover.jpg" width="1600" height="900" alt="Flipklods artwork: the yellow cube with two eyes flips from the floor rail toward the ceiling over a gap, leaving ghost cubes behind, with coral spikes ahead on a starry night." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G03 / Arcade</span>
+        <article class="card framed" data-slug="flipklods" data-genre="Arcade" data-tags="One button|Endless|Reflexes|In Danish" data-name="flipklods arcade one button endless reflexes in danish" style="--game:#ffd23f">
+          <span class="pic"><img src="flipklods/cover.jpg" width="1600" height="900" alt="Flipklods artwork: the yellow cube with two eyes flips from the floor rail toward the ceiling over a gap, leaving ghost cubes behind, with coral spikes ahead on a starry night." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="flipklods/">Flipklods</a></h3>
-            <a class="play" href="flipklods/play/" aria-label="Play Flipklods"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Arcade · One button · Endless</p>
+            <a class="card-play" href="flipklods/play/" aria-label="Play Flipklods"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="flipklods" hidden></p>
         </article>
-        <article class="card" data-slug="luftvejen" data-genre="Arcade" data-tags="One button|Endless|Reflexes|In Danish" style="--game:#ff8a7a">
-          <div class="frame"><img src="luftvejen/cover.jpg" width="1600" height="900" alt="Luftvejen artwork: a little red car drifts toward you on a floating zigzag road high in the sky, gold star coins in its path and clouds below." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G02 / Arcade</span>
+        <article class="card framed" data-slug="luftvejen" data-genre="Arcade" data-tags="One button|Endless|Reflexes|In Danish" data-name="luftvejen arcade one button endless reflexes in danish" style="--game:#ff8a7a">
+          <span class="pic"><img src="luftvejen/cover.jpg" width="1600" height="900" alt="Luftvejen artwork: a little red car drifts toward you on a floating zigzag road high in the sky, gold star coins in its path and clouds below." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="luftvejen/">Luftvejen</a></h3>
-            <a class="play" href="luftvejen/play/" aria-label="Play Luftvejen"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Arcade · One button · Endless</p>
+            <a class="card-play" href="luftvejen/play/" aria-label="Play Luftvejen"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="luftvejen" hidden></p>
         </article>
-        <article class="card" data-slug="stale-light" data-genre="Strategy" data-tags="Thinking|Vs computer|3D" style="--game:#5ccfe6">
-          <div class="frame"><img src="stale-light/cover.jpg" width="1600" height="900" alt="Stale Light artwork: a blue fleet of low-poly warships steams between green islands as shells burst and lighthouses glow across a turquoise strait." loading="lazy"></div>
-          <div class="meta">
-            <span class="no">G01 / Strategy</span>
+        <article class="card framed" data-slug="stale-light" data-genre="Strategy" data-tags="Thinking|Vs computer|3D" data-name="stale light strategy thinking vs computer 3d" style="--game:#5ccfe6">
+          <span class="pic"><img src="stale-light/cover.jpg" width="1600" height="900" alt="Stale Light artwork: a blue fleet of low-poly warships steams between green islands as shells burst and lighthouses glow across a turquoise strait." loading="lazy"></span>
+          <div class="card-body">
             <h3><a class="card-link" href="stale-light/">Stale Light</a></h3>
-            <a class="play" href="stale-light/play/" aria-label="Play Stale Light"><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+            <p class="card-meta"><i aria-hidden="true"></i>Strategy · Thinking · Vs computer</p>
+            <a class="card-play" href="stale-light/play/" aria-label="Play Stale Light"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
           </div>
           <p class="stats" data-stats-for="stale-light" hidden></p>
         </article>
       </div>
       <div class="empty" id="empty" hidden>
-        <p class="label">No games match both of those.</p>
+        <p>No games match that. Try another type or word.</p>
         <button type="button" class="btn ghost" id="show-all">Show all games</button>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <div class="wrap">
-      <div class="foot-top">
-        <p>© 2026 Project Neutral</p>
-        <nav class="foot-links" aria-label="More">
-          <a href="#games">All games</a>
-          <a href="#">Back to top</a>
-        </nav>
+    <div class="wrap foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="./"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E" width="30" height="30" alt=""><span>Project Neutral</span></a>
+        <p>Free games that run in your browser, on a computer, a tablet or a phone. Nothing to download, nothing to pay.</p>
+      </div>
+      <nav aria-label="Game types">
+        <h2 class="caps">Game types</h2>
+        <ul><li><a href="?genre=Arcade#games">Arcade <span class="dim">(3)</span></a></li><li><a href="?genre=Strategy#games">Strategy <span class="dim">(3)</span></a></li><li><a href="?genre=Party#games">Party <span class="dim">(2)</span></a></li><li><a href="?genre=Puzzle#games">Puzzle <span class="dim">(2)</span></a></li><li><a href="?genre=Casino#games">Casino <span class="dim">(1)</span></a></li><li><a href="?genre=Shooter#games">Shooter <span class="dim">(1)</span></a></li><li><a href="?genre=Simulation#games">Simulation <span class="dim">(1)</span></a></li><li><a href="?genre=Sports#games">Sports <span class="dim">(1)</span></a></li></ul>
+      </nav>
+      <nav aria-label="Help">
+        <h2 class="caps">Help</h2>
+        <ul>
+          <li><a href="#help">How it works</a></li>
+          <li><a href="#games">All 14 games</a></li>
+          <li><a href="cloudfarm/">Newest game</a></li>
+          <li><a href="#">Back to top</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="wrap foot-bottom caps"><p>&copy; 2026 Project Neutral</p><p>Free browser games</p></div>
+  </footer>
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <div class="wrap menu-head">
+      <a class="brand" href="./"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E" width="30" height="30" alt=""><span>Project Neutral</span></a>
+      <button type="button" class="menu-btn menu-close"><span aria-hidden="true">&times;</span>Close</button>
+    </div>
+    <div class="wrap menu-main">
+      <nav class="menu-quick" aria-label="Main">
+        <a href="./">Home</a>
+        <a href="#games">All 14 games</a>
+        <a href="cloudfarm/">Newest: CloudFarm</a>
+        <a href="#help">How it works</a>
+        <p>Pick a game, press Play, and it runs right here in your browser. Nothing to download, nothing to pay.</p>
+      </nav>
+      <div class="menu-types">
+        <section>
+          <h3 class="caps">Arcade</h3>
+          <ul><li><a href="zigwave/">ZIGWAVE</a><a class="mini-play" href="zigwave/play/" aria-label="Play ZIGWAVE">Play</a></li><li><a href="flipklods/">Flipklods</a><a class="mini-play" href="flipklods/play/" aria-label="Play Flipklods">Play</a></li><li><a href="luftvejen/">Luftvejen</a><a class="mini-play" href="luftvejen/play/" aria-label="Play Luftvejen">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Strategy</h3>
+          <ul><li><a href="blockhold/">Blockhold</a><a class="mini-play" href="blockhold/play/" aria-label="Play Blockhold">Play</a></li><li><a href="pixel-dominion/">Pixel Dominion</a><a class="mini-play" href="pixel-dominion/play/" aria-label="Play Pixel Dominion">Play</a></li><li><a href="stale-light/">Stale Light</a><a class="mini-play" href="stale-light/play/" aria-label="Play Stale Light">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Party</h3>
+          <ul><li><a href="voidlings/">Voidlings</a><a class="mini-play" href="voidlings/play/" aria-label="Play Voidlings">Play</a></li><li><a href="bean-scramble/">Bean Scramble</a><a class="mini-play" href="bean-scramble/play/" aria-label="Play Bean Scramble">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Puzzle</h3>
+          <ul><li><a href="tessera/">Tessera</a><a class="mini-play" href="tessera/play/" aria-label="Play Tessera">Play</a></li><li><a href="kodeord/">Kodeord</a><a class="mini-play" href="kodeord/play/" aria-label="Play Kodeord">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Casino</h3>
+          <ul><li><a href="orechip/">OreChip Casino</a><a class="mini-play" href="orechip/play/" aria-label="Play OreChip Casino">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Shooter</h3>
+          <ul><li><a href="strafe-arena/">Strafe Arena</a><a class="mini-play" href="strafe-arena/play/" aria-label="Play Strafe Arena">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Simulation</h3>
+          <ul><li><a href="cloudfarm/">CloudFarm</a><a class="mini-play" href="cloudfarm/play/" aria-label="Play CloudFarm">Play</a></li></ul>
+        </section>
+        <section>
+          <h3 class="caps">Sports</h3>
+          <ul><li><a href="firnline/">Firnline</a><a class="mini-play" href="firnline/play/" aria-label="Play Firnline">Play</a></li></ul>
+        </section>
       </div>
     </div>
-    <p class="giant" aria-hidden="true"><span data-fit style="--len:7">Neutral</span></p>
-  </footer>
+  </div>
   <script>
-    // Filters: one type of game (the buttons), one tag (from a game page's #tag links), or both.
-    // The choice is kept in the address, so a game page can link to "every game tagged One button".
+    // The menu: opens from the Menu button, closes with Close, Escape or a link.
+    (function () {
+      var menu = document.getElementById('menu');
+      var openers = [].slice.call(document.querySelectorAll('.topbar .menu-btn'));
+      var closer = menu.querySelector('.menu-close');
+      var last = null;
+      function open() { last = document.activeElement; menu.hidden = false; document.documentElement.classList.add('menu-open'); openers.forEach(function (b) { b.setAttribute('aria-expanded', 'true'); }); closer.focus(); }
+      function close() { menu.hidden = true; document.documentElement.classList.remove('menu-open'); openers.forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); if (last) last.focus({ preventScroll: true }); }
+      openers.forEach(function (b) { b.addEventListener('click', open); });
+      closer.addEventListener('click', close);
+      menu.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) close(); });
+    })();
+  </script>
+  <script>
+    // Filters: one type of game (the buttons), one tag (from a game page's tag links), a search word, or all.
+    // The type and the tag are kept in the address, so a game page can link to "every Puzzle game".
     (function () {
       var grid = document.querySelector('.grid');
       var cards = [].slice.call(grid.querySelectorAll('.card'));
       var chips = [].slice.call(document.querySelectorAll('.chip[data-genre]'));
-      var tagChip = document.getElementById('tag-chip'), empty = document.getElementById('empty');
+      var tagChip = document.getElementById('tag-chip'), empty = document.getElementById('empty'), q = document.getElementById('q');
       var tagsOf = function (card) { return card.dataset.tags ? card.dataset.tags.split('|') : []; };
       var known = function (tag) { return cards.some(function (c) { return tagsOf(c).indexOf(tag) >= 0; }); };
-      var state = { genre: 'all', tag: '' };
-      var q = new URLSearchParams(location.search);
-      if (chips.some(function (c) { return c.dataset.genre === q.get('genre'); })) state.genre = q.get('genre');
-      if (q.get('tag') && known(q.get('tag'))) state.tag = q.get('tag');
+      var state = { genre: 'all', tag: '', words: '' };
+      var p0 = new URLSearchParams(location.search);
+      if (chips.some(function (c) { return c.dataset.genre === p0.get('genre'); })) state.genre = p0.get('genre');
+      if (p0.get('tag') && known(p0.get('tag'))) state.tag = p0.get('tag');
 
       function apply(remember) {
-        var shown = 0;
+        var shown = 0, words = state.words.toLowerCase().split(/\s+/).filter(Boolean);
         chips.forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.genre === state.genre)); });
         cards.forEach(function (card) {
-          var ok = (state.genre === 'all' || card.dataset.genre === state.genre) && (!state.tag || tagsOf(card).indexOf(state.tag) >= 0);
+          var name = card.dataset.name || '';
+          var ok = (state.genre === 'all' || card.dataset.genre === state.genre) && (!state.tag || tagsOf(card).indexOf(state.tag) >= 0) &&
+            words.every(function (w) { return name.indexOf(w) >= 0; });
           card.hidden = !ok;
           if (ok) shown++;
         });
@@ -271,26 +402,9 @@
       }
       chips.forEach(function (c) { c.addEventListener('click', function () { state.genre = c.dataset.genre; apply(true); }); });
       tagChip.addEventListener('click', function () { state.tag = ''; apply(true); });
-      document.getElementById('show-all').addEventListener('click', function () { state.genre = 'all'; state.tag = ''; apply(true); });
+      q.addEventListener('input', function () { state.words = q.value; apply(false); });
+      document.getElementById('show-all').addEventListener('click', function () { state.genre = 'all'; state.tag = ''; state.words = ''; q.value = ''; apply(true); });
       apply(false);
-    })();
-
-    // Giant words fill the page's width exactly, like a poster, whatever the screen and font.
-    (function () {
-      var words = [].slice.call(document.querySelectorAll('[data-fit]'));
-      function fit() {
-        words.forEach(function (w) {
-          var box = w.parentNode, cs = getComputedStyle(box);
-          var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-          if (room <= 0 || room === w._room) return;
-          w.style.fontSize = '100px';
-          var width = w.getBoundingClientRect().width;
-          if (width > 0) { w.style.fontSize = (100 * room / width).toFixed(2) + 'px'; w._room = room; }
-        });
-      }
-      fit();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { words.forEach(function (w) { w._room = 0; }); fit(); });
-      window.addEventListener('resize', fit);
     })();
   </script>
 
