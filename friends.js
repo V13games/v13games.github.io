@@ -148,8 +148,8 @@ async function connect() {
 /* ---------- state and events ---------- */
 const S = {
   status: 'loading', // loading, out, in, broken
-  me: null, // { u, name, code, avatar, epoch, paused }
-  links: {}, pub: {}, online: {}, inbox: {}, invites: {}, rl: {}, look: null,
+  me: null, // { u, name, code, avatar, epoch, paused, nopics }
+  links: {}, pub: {}, pics: {}, online: {}, inbox: {}, invites: {}, rl: {}, look: null,
   connected: true, signedOut: false, pending: [],
 };
 const handlers = {};
@@ -194,12 +194,14 @@ async function resume() {
     // the 90 days ran out, or the code was changed on another device
     S.status = 'out'; S.signedOut = true;
     put(`sessions/${uid}`, null).catch(() => {});
+    dropAllPics();
     ui.refresh();
   }
 }
 
 function enter(u, acc) {
-  S.me = { u, name: acc.name, code: acc.code, avatar: acc.avatar, epoch: acc.epoch, paused: !!acc.paused };
+  S.me = { u, name: acc.name, code: acc.code, avatar: acc.avatar, epoch: acc.epoch, paused: !!acc.paused, nopics: !!acc.nopics };
+  S.pics = {};
   S.status = 'in'; S.signedOut = false;
   const k = 'pn.friends.fresh.' + u;
   if (now() - (+store.get(k) || 0) > HOUR) {
@@ -218,9 +220,12 @@ function listen() {
   const L = (p, fn) => subs.push(D.onValue(ref(p), (s) => fn(s.val()), () => {}));
   L(`accounts/${u}`, (a) => {
     if (!a || !S.me) return;
-    Object.assign(S.me, { name: a.name, code: a.code, avatar: a.avatar, epoch: a.epoch, paused: !!a.paused });
+    const nopics = !!a.nopics, changed = nopics !== S.me.nopics;
+    Object.assign(S.me, { name: a.name, code: a.code, avatar: a.avatar, epoch: a.epoch, paused: !!a.paused, nopics });
+    if (changed) reloadPics();
     ui.refresh();
   });
+  L(`pub/${u}`, (p) => { if (p && S.me) { S.pub[u] = p; loadPic(u, p.p); } });
   L(`links/${u}`, (v) => onLinks(v || {}));
   L(`inbox/${u}`, (v) => onInbox(v || {}));
   L(`invites/${u}`, (v) => onInvites(v || {}));
@@ -247,14 +252,19 @@ function onLinks(v) {
   for (const o of Object.keys(v)) {
     if (!S.pub[o]) get(`pub/${o}`).then((p) => { if (p) { S.pub[o] = p; ui.refresh(); } }).catch(() => {});
     if (v[o] === 'friend' && !friendSubs.has(o)) {
-      friendSubs.set(o, D.onValue(ref(`presence/${o}`), (s) => { S.online[o] = !!s.val(); ui.refresh(); }, () => { S.online[o] = false; }));
+      const offs = [
+        D.onValue(ref(`presence/${o}`), (s) => { S.online[o] = !!s.val(); ui.refresh(); }, () => { S.online[o] = false; }),
+        // name, animal and own-picture version, live, so a friend's new picture shows without a reload
+        D.onValue(ref(`pub/${o}`), (s) => { const p = s.val(); if (p) { S.pub[o] = p; loadPic(o, p.p); ui.refresh(); } }, () => {}),
+      ];
+      friendSubs.set(o, () => offs.forEach((off) => off()));
     }
     if (v[o] === 'got' && before[o] !== 'got' && !firstLinks) {
       emit('request', { from: o });
       setTimeout(() => ui.notice('request', o), 400); // the name has arrived by then
     }
   }
-  for (const [o, off] of friendSubs) if (v[o] !== 'friend') { off(); friendSubs.delete(o); delete S.online[o]; }
+  for (const [o, off] of friendSubs) if (v[o] !== 'friend') { off(); friendSubs.delete(o); delete S.online[o]; dropPic(o); }
   firstLinks = false;
   ui.refresh();
 }
@@ -375,6 +385,87 @@ async function setAvatar(a) {
   m.avatar = a;
 }
 
+/* ---------- own pictures ----------
+   A small square JPEG made right here in the page, which also drops the photo's hidden data (like where it
+   was taken). Only friends see it; everyone else sees the animal. The grown-up corner can switch own pictures
+   off (animals only, both ways). Each browser keeps a copy of a picture until its version (pub/<name>/p)
+   changes, so a picture is downloaded once, not on every page: that keeps within the free plan's limits. */
+const PIC_SIZE = 128, PIC_MAX = 24000;
+const PIC_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+const picKey = (o) => 'pn.friends.pic.' + o;
+const picWant = {};
+function loadPic(o, v) {
+  picWant[o] = v || 0;
+  if (!v || !S.me || S.me.nopics) { if (S.pics[o]) { delete S.pics[o]; ui.refresh(); } return; }
+  let c = null;
+  try { c = JSON.parse(store.get(picKey(o)) || 'null'); } catch (e) { /* no copy */ }
+  if (c && c.v === v && typeof c.d === 'string' && PIC_RE.test(c.d)) {
+    if (S.pics[o] !== c.d) { S.pics[o] = c.d; ui.refresh(); }
+    return;
+  }
+  get(`pics/${o}`).then((d) => {
+    if (picWant[o] !== v || typeof d !== 'string' || !PIC_RE.test(d)) return;
+    S.pics[o] = d;
+    store.set(picKey(o), JSON.stringify({ v, d }));
+    ui.refresh();
+  }).catch(() => { /* not friends any more, or pictures are off: the animal shows */ });
+}
+function dropPic(o) { delete S.pics[o]; delete picWant[o]; store.del(picKey(o)); }
+function dropAllPics() {
+  S.pics = {};
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('pn.friends.pic.')) localStorage.removeItem(k); } catch (e) { /* fine */ }
+}
+function reloadPics() {
+  S.pics = {};
+  if (!S.me || S.me.nopics) { dropAllPics(); ui.refresh(); return; } // no copies kept while pictures are off
+  for (const o of [S.me.u, ...linked('friend')]) if (S.pub[o]) loadPic(o, S.pub[o].p);
+}
+/** Any picture file → a centred square JPEG data URL small enough for the rules. */
+async function makePic(file) {
+  if (!file || !/^image\//.test(file.type) || file.size > 40e6) throw new Error('not a picture');
+  let src, url = '';
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {
+    url = URL.createObjectURL(file);
+    src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+  }
+  try {
+    const w = src.naturalWidth || src.width, hh = src.naturalHeight || src.height, side = Math.min(w, hh);
+    if (!side) throw new Error('empty');
+    for (const [size, q] of [[PIC_SIZE, 0.82], [PIC_SIZE, 0.65], [96, 0.6]]) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ffffff'; // see-through pictures get a white background
+      x.fillRect(0, 0, size, size);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(src, (w - side) / 2, (hh - side) / 2, side, side, 0, 0, size, size);
+      const d = c.toDataURL('image/jpeg', q);
+      if (PIC_RE.test(d) && d.length <= PIC_MAX) return d;
+    }
+    throw new Error('too big');
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+    if (src && src.close) src.close();
+  }
+}
+async function setPicture(d) {
+  await upd({ [`pics/${S.me.u}`]: d, [`pub/${S.me.u}/p`]: TS() });
+  S.pics[S.me.u] = d; // the copy for this browser follows when the new version arrives
+}
+async function removePicture() {
+  await upd({ [`pics/${S.me.u}`]: null, [`pub/${S.me.u}/p`]: null });
+  dropPic(S.me.u);
+}
+/** The grown-up corner's switch. Off hides this player's own picture from friends and theirs from this player. */
+async function setNoPics(off) {
+  const u = S.me.u, patch = { [`accounts/${u}/nopics`]: off };
+  if (off) patch[`pub/${u}/p`] = null;
+  else if (await get(`pics/${u}`).catch(() => null)) patch[`pub/${u}/p`] = TS();
+  await upd(patch);
+  S.me.nopics = off;
+  reloadPics();
+}
+
 async function signOut() {
   const m = S.me;
   if (!m) return;
@@ -385,6 +476,7 @@ async function signOut() {
   stopListening();
   try { await put(`sessions/${uid}`, null); } catch (e) { /* fine */ }
   Object.assign(S, { status: 'out', me: null, links: {}, pub: {}, online: {}, inbox: {}, invites: {}, rl: {}, pending: [] });
+  dropAllPics(); // no friends' pictures left behind on a shared device
   ui.refresh();
 }
 
@@ -497,8 +589,15 @@ function watchThread(o, fn) {
 async function report(o, why, msg) {
   const r = { r: S.me.u, x: o, why, t: TS() };
   if (msg) Object.assign(r, { th: tid(o), m: msg.id, b: msg.b });
-  const go = () => upd({ [`reports/${newId()}`]: r, [`rl/rep/${S.me.u}`]: TS() });
-  try { await go(); return true; } catch (e) { await sleep(10500); try { await go(); return true; } catch (e2) { return false; } }
+  // their own picture goes with it, exactly as it is now, so the owner sees what was reported
+  const pic = S.pics[o] ? await get(`pics/${o}`).catch(() => null) : null;
+  if (typeof pic === 'string') r.pic = pic;
+  const go = (x) => upd({ [`reports/${newId()}`]: x, [`rl/rep/${S.me.u}`]: TS() });
+  try { await go(r); return true; } catch (e) {
+    await sleep(10500);
+    const { pic: _, ...plain } = r; // the picture may have changed in between
+    try { await go(plain); return true; } catch (e2) { return false; }
+  }
 }
 
 /* ---------- invites ---------- */
@@ -603,6 +702,10 @@ h3:first-child{margin-top:0}
 .ok{color:var(--friend-hi)}
 .ava{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--card2);font-size:25px;line-height:1}
 .ava.big{width:72px;height:72px;font-size:42px}
+.ava.pic{display:block;object-fit:cover;background:#fff}
+.pic-preview{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.pic-preview .small{margin:0}
+.pic-acts{display:flex;flex-wrap:wrap;gap:8px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .who{flex:1;min-width:0}
@@ -684,6 +787,12 @@ function h(tag, attrs, ...kids) {
 function icon(name) { const s = h('span', { class: 'ic', 'aria-hidden': 'true' }); s.innerHTML = ICONS[name]; return s; }
 function btn(label, kind, onclick, ic, extra) { return h('button', { type: 'button', class: 'b ' + (kind || ''), onclick, ...(extra || {}) }, ic ? icon(ic) : null, label); }
 function ava(a, big) { const [e, word] = AVATARS[a] || AVATARS[0]; return h('span', { class: 'ava' + (big ? ' big' : ''), role: 'img', 'aria-label': word }, e); }
+/** A player's picture: their own one for friends (and themself), otherwise their animal. */
+function avaOf(o, big) {
+  const self = S.me && o === S.me.u, d = S.pics[o];
+  if (d) return h('img', { class: 'ava pic' + (big ? ' big' : ''), src: d, alt: self ? 'Your picture' : `${nameOf(o)}’s picture` });
+  return ava(self ? S.me.avatar : avatarOf(o), big);
+}
 function empty(text, button) { const d = h('div', { class: 'empty' }); d.innerHTML = WAVE; d.append(h('p', { text }), button || ''); return d; }
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -907,7 +1016,7 @@ const ui = (() => {
   function inviteCard(id, inv) {
     const text = h('p', {}, h('b', { text: nameOf(inv.f) }), ' wants to play ', h('b', { text: titleOf(inv.g) }), '. Join?');
     const acts = h('div', { class: 'acts' });
-    const card = h('div', { class: 'toast', role: 'alertdialog', 'aria-label': 'Game invite' }, ava(avatarOf(inv.f)), text, acts);
+    const card = h('div', { class: 'toast', role: 'alertdialog', 'aria-label': 'Game invite' }, avaOf(inv.f), text, acts);
     const ranOut = () => {
       text.replaceChildren('That invite ran out. Ask them to send a new one.');
       acts.replaceChildren(btn('OK', 'soft', () => card.remove()));
@@ -936,7 +1045,7 @@ const ui = (() => {
     }, 'copy');
     return { el: h('div', { class: 'card code-card' }, h('span', { class: 'small', text: 'My friend code' }), big, copy, h('p', { class: 'small', style: 'margin:12px 0 0', text: 'Show it to a friend. They type it in “Add” to send you a request.' })), big };
   }
-  const friendRow = (o, ...acts) => h('div', { class: 'row' }, ava(avatarOf(o)), h('div', { class: 'who' }, h('span', { class: 'name', text: nameOf(o) }),
+  const friendRow = (o, ...acts) => h('div', { class: 'row' }, avaOf(o), h('div', { class: 'who' }, h('span', { class: 'name', text: nameOf(o) }),
     S.links[o] === 'friend' ? h('span', { class: 'sub' }, h('span', { class: S.online[o] ? 'on' : 'off', 'aria-hidden': 'true' }), S.online[o] ? 'Online' : 'Not online') : null), h('div', { class: 'acts' }, acts));
   const tabsFor = (tab) => ({ tab });
 
@@ -957,8 +1066,7 @@ const ui = (() => {
         const d = h('div', { class: 'empty' }); d.innerHTML = WAVE;
         b.append(d,
           h('p', { class: 'lede', text: 'Make an account to add friends, chat with them and invite them into games.' }),
-          h('p', { class: 'lede', text: 'You only need a name. No email, no password.' }),
-          h('p', { class: 'note' }, h('b', { text: 'Ask a grown-up before you make an account.' })));
+          h('p', { class: 'lede', text: 'You only need a name. No email, no password.' }));
         f.append(btn('I have an account', 'quiet', () => go('login')), h('div', { class: 'right' }, btn('Make an account', 'primary', () => go('signup'))));
       },
     }),
@@ -973,7 +1081,7 @@ const ui = (() => {
         const drawPics = () => pics.replaceChildren(...AVATARS.map(([e, w], i) => h('button', { type: 'button', 'aria-pressed': String(i === avatar), onclick: () => { avatar = i; drawPics(); } }, h('span', { 'aria-hidden': 'true' }, e), h('span', { text: w }))));
         drawPics();
         b.append(field('Pick a username', input, '3 to 16 letters or numbers. Don’t use your real name.'), err, h('h3', { text: 'Pick a picture' }), pics,
-          h('p', { class: 'small', style: 'margin-top:16px', text: 'Ask a grown-up before you make an account.' }));
+          h('p', { class: 'small', style: 'margin-top:12px', text: 'You can use your own picture later, under Me.' }));
         const make = btn('Make my account', 'primary', async () => {
           const name = input.value.trim(), problem = nameProblem(name);
           if (problem) { err.textContent = problem; input.focus(); return; }
@@ -1000,7 +1108,7 @@ const ui = (() => {
         const saved = h('input', { type: 'checkbox', id: 'fx-saved' });
         const done = btn('Done', 'primary', () => { made = null; go('friends'); }, 'check', { disabled: true });
         saved.addEventListener('change', () => { done.disabled = !saved.checked; });
-        b.append(h('p', { class: 'lede', text: `Hi ${S.me.name}! This is your friend code.` }), card.el, made.rerolled ? null : h('div', { style: 'text-align:center;margin-top:6px' }, reroll),
+        b.append(h('p', { class: 'lede', text: `Hi ${S.me.name}! This is your friend code.` }), card.el, made.rerolled ? '' : h('div', { style: 'text-align:center;margin-top:6px' }, reroll),
           h('div', { class: 'rescue' }, h('b', { text: 'Your rescue code' }), h('span', { class: 'big', text: groups(made.rescue) }),
             h('p', { text: 'Save it now: take a screenshot, write it on paper, or give it to a grown-up. If you forget your friend code, this gets you back in.' }),
             h('p', { class: 'small', style: 'margin:0', text: 'We can only show it this one time. Never show it to friends.' })),
@@ -1215,7 +1323,7 @@ const ui = (() => {
       title: 'Me', ...tabsFor('me'),
       build(b, f) {
         const card = codeCard();
-        b.append(h('div', { class: 'row', style: 'border:0;padding-top:0' }, ava(S.me.avatar, true), h('div', { class: 'who' }, h('span', { class: 'name', style: 'font-size:22px', text: S.me.name }), h('span', { class: 'sub', text: 'That’s you!' }))),
+        b.append(h('div', { class: 'row', style: 'border:0;padding-top:0' }, avaOf(S.me.u, true), h('div', { class: 'who' }, h('span', { class: 'name', style: 'font-size:22px', text: S.me.name }), h('span', { class: 'sub', text: 'That’s you!' }))),
           card.el,
           h('h3', { text: 'Settings' }),
           h('div', { style: 'display:grid;gap:8px' },
@@ -1231,12 +1339,49 @@ const ui = (() => {
     avatar: () => ({
       title: 'Change my picture', back: ['me'],
       build(b, f) {
-        let pick = S.me.avatar;
-        const pics = h('div', { class: 'avatars', role: 'group', 'aria-label': 'Pick a picture' });
-        const draw = () => pics.replaceChildren(...AVATARS.map(([e, w], i) => h('button', { type: 'button', 'aria-pressed': String(i === pick), onclick: () => { pick = i; draw(); } }, h('span', { 'aria-hidden': 'true' }, e), h('span', { text: w }))));
+        // an own picture (chosen here, or the one they have), or else the animal
+        let pick = S.me.avatar, chosen = null, drop = false;
+        const mine = () => (drop ? null : chosen || S.pics[S.me.u] || null);
+        const err = h('p', { class: 'err', role: 'alert' });
+        const preview = h('div', { class: 'pic-preview' });
+        const file = h('input', { type: 'file', accept: 'image/*', id: 'fx-pic', hidden: true });
+        const choose = btn('Choose a picture', 'soft', () => file.click(), 'pic');
+        const remove = btn('Remove it', 'quiet', () => { chosen = null; drop = true; draw(); });
+        const pics = h('div', { class: 'avatars', role: 'group', 'aria-label': 'Pick an animal' });
+        const draw = () => {
+          const d = mine();
+          preview.replaceChildren(d ? h('img', { class: 'ava pic big', src: d, alt: 'Your picture' }) : ava(pick, true),
+            h('p', { class: 'small', text: d ? 'Your friends see this picture. Everyone else sees your animal.' : 'Everyone sees your animal.' }));
+          remove.hidden = !d;
+          pics.replaceChildren(...AVATARS.map(([e, w], i) => h('button', { type: 'button', 'aria-pressed': String(i === pick), onclick: () => { pick = i; draw(); } }, h('span', { 'aria-hidden': 'true' }, e), h('span', { text: w }))));
+        };
+        file.addEventListener('change', async () => {
+          const fl = file.files && file.files[0];
+          file.value = '';
+          if (!fl) return;
+          err.textContent = '';
+          busy(choose, 'Loading…');
+          try { chosen = await makePic(fl); drop = false; } catch (e) { err.textContent = 'That picture didn’t work. Try another one.'; }
+          idle(choose);
+          draw();
+        });
         draw();
-        b.append(pics);
-        const save = btn('Save', 'primary', async () => { busy(save, 'Saving…'); try { await setAvatar(pick); go('me'); } catch (e) { idle(save); } }, 'check');
+        if (S.me.nopics) b.append(h('p', { class: 'note', text: 'Own pictures are switched off in Grown-up corner, so you have an animal.' }), h('h3', { text: 'Your animal' }), pics, err);
+        else {
+          b.append(preview, h('div', { class: 'pic-acts' }, choose, remove), file,
+            h('p', { class: 'small', style: 'margin:10px 0 0', text: 'Use a drawing or something you like, not a photo of yourself.' }), err,
+            h('h3', { text: 'Your animal' }), h('p', { class: 'small', style: 'margin:0 0 10px', text: 'People who aren’t your friends yet see your animal.' }), pics);
+        }
+        const save = btn('Save', 'primary', async () => {
+          busy(save, 'Saving…');
+          err.textContent = '';
+          try {
+            if (chosen) await setPicture(chosen);
+            else if (drop && S.pics[S.me.u]) await removePicture();
+            if (pick !== S.me.avatar) await setAvatar(pick);
+            go('me');
+          } catch (e) { idle(save); err.textContent = 'That didn’t save. Try again in a moment.'; }
+        }, 'check');
         f.append(btn('Back', 'quiet', () => go('me')), h('div', { class: 'right' }, save));
       },
     }),
@@ -1250,7 +1395,7 @@ const ui = (() => {
         if (!mine.length) { list.replaceChildren(empty('No friends yet. Ask a friend for their code.', btn('Add a friend', 'soft', () => go('add'), 'add'))); return; }
         list.replaceChildren(...mine.map((o) => {
           const box = h('input', { type: 'checkbox', checked: picked.has(o) ? true : null, onchange: (e) => { if (e.target.checked) picked.add(o); else picked.delete(o); send.disabled = !picked.size; } });
-          return h('label', { class: 'check row' }, box, ava(avatarOf(o)), h('span', { class: 'who' }, h('span', { class: 'name', text: nameOf(o) }),
+          return h('label', { class: 'check row' }, box, avaOf(o), h('span', { class: 'who' }, h('span', { class: 'name', text: nameOf(o) }),
             h('span', { class: 'sub' }, h('span', { class: S.online[o] ? 'on' : 'off', 'aria-hidden': 'true' }), S.online[o] ? 'Online' : 'Not online')));
         }));
         if (send) send.disabled = !picked.size;
@@ -1290,9 +1435,10 @@ const ui = (() => {
         const opts = [['mean', 'They were mean or unkind'], ['unsafe', 'They made me feel unsafe'], ['spam', 'They sent too many messages'], ['other', 'Something else']];
         const group = h('div', { role: 'radiogroup', 'aria-label': 'What happened?' }, opts.map(([v, label]) => h('label', { class: 'check' },
           h('input', { type: 'radio', name: 'why', value: v, onchange: () => { why = v; sendB.disabled = false; } }), h('span', { text: label }))));
-        b.append(h('p', { class: 'lede', text: p.msg ? `What was wrong with this message from ${nameOf(p.o)}?` : `What happened with ${nameOf(p.o)}?` }),
-          p.msg ? h('p', { class: 'chatlog', text: p.msg.b }) : null, group,
-          h('p', { class: 'small', style: 'margin-top:12px', text: 'If someone makes you feel bad or unsafe, tell a grown-up you trust too.' }));
+        b.append(...[h('p', { class: 'lede', text: p.msg ? `What was wrong with this message from ${nameOf(p.o)}?` : `What happened with ${nameOf(p.o)}?` }),
+          p.msg ? h('p', { class: 'chatlog', text: p.msg.b }) : null,
+          !p.msg && S.pics[p.o] ? h('div', { class: 'pic-preview' }, avaOf(p.o, true), h('p', { class: 'small', text: 'Their picture is sent with your report.' })) : null, group,
+          h('p', { class: 'small', style: 'margin-top:12px', text: 'If someone makes you feel bad or unsafe, tell a grown-up you trust too.' })].filter(Boolean)); // append() would print "null"
         const sendB = btn('Send report', 'primary', async () => {
           busy(sendB, 'Sending…');
           const ok = await report(p.o, why, p.msg);
@@ -1320,7 +1466,7 @@ const ui = (() => {
         const a = 6 + Math.floor(Math.random() * 4), c = 6 + Math.floor(Math.random() * 4);
         const input = h('input', { id: 'fx-gate', inputmode: 'numeric', autocomplete: 'off', maxlength: '3' });
         const err = h('p', { class: 'err', role: 'alert' });
-        b.append(h('p', { class: 'lede', text: 'This part is for parents and other grown-ups. Here you can see friends and chats, unblock people and pause chat.' }),
+        b.append(h('p', { class: 'lede', text: 'This part is for parents and other grown-ups. Here you can see friends and chats, unblock people, pause chat and switch own pictures off.' }),
           field(`What is ${a} × ${c}?`, input), err);
         const goB = btn('Open', 'primary', () => { if (+input.value === a * c) go('parent'); else { err.textContent = 'That’s not it. Ask a grown-up to help.'; input.value = ''; } }, 'shield');
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') goB.click(); });
@@ -1328,12 +1474,16 @@ const ui = (() => {
       },
     }),
     parent: () => {
-      let box;
+      let box, shown = '';
+      const picsNow = () => Object.keys(S.pics).sort().join();
       const draw = async () => {
+        shown = picsNow();
         const mine = friends(), blocked = linked('blocked');
         const parts = [
           h('div', { class: 'toggle' }, h('div', {}, h('b', { text: 'Chat' }), h('p', { class: 'small', style: 'margin:0', text: S.me.paused ? 'Paused: no messages can be sent or received.' : 'On: friends can send messages.' })),
             btn(S.me.paused ? 'Turn chat on' : 'Pause chat', S.me.paused ? 'soft' : 'warn', () => { const next = !S.me.paused; put(`accounts/${S.me.u}/paused`, next).then(() => { S.me.paused = next; draw(); }).catch(() => {}); }, S.me.paused ? 'chat' : 'pause')),
+          h('div', { class: 'toggle' }, h('div', {}, h('b', { text: 'Own pictures' }), h('p', { class: 'small', style: 'margin:0', text: S.me.nopics ? 'Off: only animal pictures, both ways.' : 'On: friends see each other’s own pictures.' })),
+            btn(S.me.nopics ? 'Turn pictures on' : 'Turn pictures off', S.me.nopics ? 'soft' : 'warn', () => { setNoPics(!S.me.nopics).then(draw).catch(() => {}); }, 'pic')),
           h('h3', { text: `Friends · ${mine.length}` }),
           mine.length ? h('div', {}, mine.map((o) => friendRow(o, btn('Remove', 'quiet', () => removeFriend(o))))) : h('p', { class: 'small', text: 'No friends yet.' }),
           h('h3', { text: `Blocked · ${blocked.length}` }),
@@ -1356,6 +1506,8 @@ const ui = (() => {
       return {
         title: 'Grown-up corner', back: ['me'],
         build(b, f) { box = h('div', { class: 'parent' }); b.append(box); draw(); f.append(h('div', { class: 'right' }, btn('Done', 'primary', () => go('me'), 'check'))); },
+        // a friend's own picture arrived or went (pictures switched on or off)
+        refresh() { if (box && picsNow() !== shown) draw(); },
       };
     },
   };
