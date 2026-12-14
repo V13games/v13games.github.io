@@ -115,6 +115,8 @@
         <a class="link" href="../#games">All games</a>
         <a class="link" href="../cloudfarm/">Newest</a>
         <a class="link" href="../#help">How it works</a>
+        <span class="online-pill" data-online title="People on Project Neutral right now" hidden><i aria-hidden="true"></i><b>0</b> online</span>
+        <button type="button" class="friends-btn" data-friends-open hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.2 14.2c2.6-.4 4.7 1.2 5.3 4.3"/></svg>Friends<b class="friends-badge" hidden></b></button>
         <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu"><i aria-hidden="true"></i>Menu</button>
       </nav>
     </div>
@@ -326,6 +328,7 @@
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) close(); });
     })();
   </script>
-
+<script type="module" src="../stats.js" data-stats-page="game" data-stats-game="cloudfarm"></script>
+<script type="module" src="../friends.js" data-friends-page="game" data-friends-root="../" data-friends-game="cloudfarm"></script>
 </body>
 </html>

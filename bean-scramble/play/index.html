@@ -153,7 +153,7 @@
       <div class="grid4" id="lobby-list"></div>
       <div class="row between">
         <p class="muted" id="lobby-note" style="flex:1 1 220px"></p>
-        <div class="row"><button class="btn" data-act="locker-lobby">Locker</button><button class="btn primary hover:scale-105" data-act="start" id="lobby-start">Start</button></div>
+        <div class="row"><button class="btn hidden" data-act="invite" id="lobby-invite">Invite a friend</button><button class="btn" data-act="locker-lobby">Locker</button><button class="btn primary hover:scale-105" data-act="start" id="lobby-start">Start</button></div>
       </div>
     </div>
   </section>
@@ -3147,6 +3147,8 @@ const UI = {
     $('#lobby-title').textContent = online ? 'Online party' : 'Solo with bots';
     code.textContent = show.code; code.classList.toggle('hidden', !online);
     $('#lobby-start').classList.toggle('hidden', online && !hosting);
+    // the website's friend list (friends.js), when it is there: invites go straight into this party
+    $('#lobby-invite').classList.toggle('hidden', !(online && window.Friends));
     $('#lobby-note').textContent = !online ? 'Top 6, then top 4, then one crown. Maps are random.'
       : hosting ? `Send your friends the code ${show.code}. They press Play, type it and press Join. Bots fill the empty places.`
       : 'Waiting for the host to start. Bots fill the empty places.';
@@ -3458,6 +3460,7 @@ const Game = {
       case 'create': this.openParty(randomCode()); break;
       case 'host': this.hostParty(); break;
       case 'join': this.joinParty(); break;
+      case 'invite': if (window.Friends && Net.active) window.Friends.invite('bean-scramble', Net.code); break;
       case 'start': this.startShow(); break;
       case 'resume': this.resume(); break;
       case 'quit': this.quit(); break;
@@ -3862,7 +3865,13 @@ if (params.has('autotest')) { $('#mute').classList.add('hidden'); runAutotest();
 else {
   Game.toMenu();
   if (params.has('perf')) { $('#s-menu').classList.add('hidden'); runPerf(+params.get('perf')); }
+  else if (params.has('party')) {
+    // an invite link (?party=BEAN-1234), from a friend's invite: open Play with their code and join
+    const v = normalizeCode(params.get('party'));
+    if (validCode(v)) { Game.toParty(); $('#code').value = v; Game.joinParty(); }
+  }
 }
+addEventListener('friends:ready', () => { if (Game.mode === 'lobby' && Game.show) UI.lobby(Game.show); });
 requestAnimationFrame(t => { lastT = t; frame(t); });
 </script>
 <script>
@@ -3872,5 +3881,7 @@ requestAnimationFrame(t => { lastT = t; frame(t); });
   }, 9000));
 </script>
 <script src="touch.js"></script>
+<script type="module" src="../../stats.js" data-stats-page="play" data-stats-game="bean-scramble"></script>
+<script type="module" src="../../friends.js" data-friends-page="play" data-friends-root="../../" data-friends-game="bean-scramble"></script>
 </body>
 </html>
