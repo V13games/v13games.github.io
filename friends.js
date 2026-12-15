@@ -1,4 +1,4 @@
-/* Friends for Project Neutral: accounts (a username and a friend code, nothing else), friends, chat
+/* Friends for Project Neutral: accounts (a username and a login code, nothing else), friends found by name, chat
    and game invites, made for children. build.js copies this to site/friends.js with the site's
    Firebase settings and the list of games filled in, and loads it on every page:
 
@@ -24,6 +24,8 @@ const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const NAME_RE = /^[A-Za-z0-9]{3,16}$/;
 const HOUR = 3600 * 1000, DAY = 24 * HOUR;
 const MAX_FRIENDS = 100, MAX_MSG = 300;
+// Old friend codes still add friends until 14 January 2027 (the rules say the same: CODES_UNTIL).
+const CODES_UNTIL = 1799884800000;
 const AVATARS = [['🦊', 'Fox'], ['🐱', 'Cat'], ['🐻', 'Bear'], ['🦉', 'Owl'], ['🐸', 'Frog'], ['🐼', 'Panda'],
   ['🐰', 'Rabbit'], ['🐧', 'Penguin'], ['🤖', 'Robot'], ['🐢', 'Turtle'], ['🚀', 'Rocket'], ['🦖', 'Dino']];
 
@@ -148,8 +150,8 @@ async function connect() {
 /* ---------- state and events ---------- */
 const S = {
   status: 'loading', // loading, out, in, broken
-  me: null, // { u, name, code, avatar, epoch, paused, nopics }
-  links: {}, pub: {}, pics: {}, online: {}, inbox: {}, invites: {}, rl: {}, look: null,
+  me: null, // { u, name, code, avatar, epoch, paused, nopics, nofind }
+  links: {}, pub: {}, pics: {}, online: {}, hidden: {}, inbox: {}, invites: {}, rl: {}, look: null,
   connected: true, signedOut: false, pending: [],
 };
 const handlers = {};
@@ -200,13 +202,16 @@ async function resume() {
 }
 
 function enter(u, acc) {
-  S.me = { u, name: acc.name, code: acc.code, avatar: acc.avatar, epoch: acc.epoch, paused: !!acc.paused, nopics: !!acc.nopics };
+  S.me = { u, name: acc.name, code: acc.code, avatar: acc.avatar, epoch: acc.epoch, paused: !!acc.paused, nopics: !!acc.nopics, nofind: !!acc.nofind };
   S.pics = {};
   S.status = 'in'; S.signedOut = false;
   const k = 'pn.friends.fresh.' + u;
   if (now() - (+store.get(k) || 0) > HOUR) {
     upd({ [`sessions/${uid}/seen`]: TS(), [`accounts/${u}/seen`]: TS() }).then(() => store.set(k, String(now()))).catch(() => {});
   }
+  // findable by name unless switched off: also puts accounts from before name search in the list
+  const fk = 'pn.friends.find.' + u;
+  if (!S.me.nofind && now() - (+store.get(fk) || 0) > DAY) put(`find/${u}`, { n: acc.name, a: acc.avatar }).then(() => store.set(fk, String(now()))).catch(() => {});
   listen();
   presence();
   S.pending = loadOutbox();
@@ -221,7 +226,7 @@ function listen() {
   L(`accounts/${u}`, (a) => {
     if (!a || !S.me) return;
     const nopics = !!a.nopics, changed = nopics !== S.me.nopics;
-    Object.assign(S.me, { name: a.name, code: a.code, avatar: a.avatar, epoch: a.epoch, paused: !!a.paused, nopics });
+    Object.assign(S.me, { name: a.name, code: a.code, avatar: a.avatar, epoch: a.epoch, paused: !!a.paused, nopics, nofind: !!a.nofind });
     if (changed) reloadPics();
     ui.refresh();
   });
@@ -229,6 +234,7 @@ function listen() {
   L(`links/${u}`, (v) => onLinks(v || {}));
   L(`inbox/${u}`, (v) => onInbox(v || {}));
   L(`invites/${u}`, (v) => onInvites(v || {}));
+  L(`hide/${u}`, (v) => { S.hidden = v || {}; ui.refresh(); }); // who blocked me: left out of my searches
   L(`rl/msg/${u}`, (v) => { S.rl.msg = v; });
   L(`rl/req/${u}`, (v) => { S.rl.req = v; });
   L(`look/${uid}`, (v) => { S.look = v; });
@@ -264,6 +270,7 @@ function onLinks(v) {
       setTimeout(() => ui.notice('request', o), 400); // the name has arrived by then
     }
   }
+  if (firstLinks) for (const o of Object.keys(v)) if (v[o] === 'blocked') put(`hide/${o}/${S.me.u}`, true).catch(() => {});
   for (const [o, off] of friendSubs) if (v[o] !== 'friend') { off(); friendSubs.delete(o); delete S.online[o]; dropPic(o); }
   firstLinks = false;
   ui.refresh();
@@ -307,18 +314,18 @@ async function signup(name, avatar) {
     try {
       await upd({
         [`accounts/${u}`]: { name, code, rescue: h, avatar, made: TS(), seen: TS(), epoch: 1 },
-        [`codes/${code}`]: { u, n: name, a: avatar },
+        [`find/${u}`]: { n: name, a: avatar },
         [`pub/${u}`]: { n: name, a: avatar },
         [`sessions/${uid}`]: { u, e: 1, seen: TS(), made: TS(), label: deviceLabel() },
       });
       enter(u, { name, code, avatar, epoch: 1 });
       return { rescue };
-    } catch (e) { /* the name is taken, or (very rarely) the code: try a new code once */ }
+    } catch (e) { /* the name is taken (or the line dropped): try once more */ }
   }
   return { error: 'taken' };
 }
 
-/** Log in with a username and friend code. Each guess is written down first; the rules allow one
+/** Log in with a username and login code. Each guess is written down first; the rules allow one
     every few seconds, so codes can't be guessed by a machine. */
 async function login(name, codeRaw) {
   const u = name.trim().toLowerCase(), k = cleanCode(codeRaw);
@@ -335,7 +342,7 @@ async function login(name, codeRaw) {
   } catch (err) { return 'busy'; }
 }
 
-/** "I forgot my code": the rescue code gives a new friend code and signs out every other device. */
+/** "I forgot my code": the rescue code gives a new login code and signs out every other device. */
 async function recover(name, rescueRaw) {
   const u = name.trim().toLowerCase(), r = String(rescueRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!NAME_RE.test(u) || r.length !== 12) return { error: 'nomatch' };
@@ -350,18 +357,18 @@ async function recover(name, rescueRaw) {
     try {
       await upd({
         [`accounts/${u}/code`]: code, [`accounts/${u}/epoch`]: e,
-        [`codes/${acc.code}`]: null, [`codes/${code}`]: { u, n: acc.name, a: acc.avatar },
+        [`codes/${acc.code}`]: null, // an old friend code, if there was one, stops working
         [`sessions/${uid}`]: { u, e, seen: TS(), made: TS(), label: deviceLabel() },
       });
       put(`rescue/${uid}`, null).catch(() => {});
       enter(u, { ...acc, code, epoch: e });
       return { code };
-    } catch (err) { /* code taken: try once more */ }
+    } catch (err) { /* try once more */ }
   }
   return { error: 'busy' };
 }
 
-/** A new friend code. The old one stops working, and other devices are signed out. */
+/** A new login code. The old one stops working, and other devices are signed out. */
 async function newCode() {
   const m = S.me;
   for (let i = 0; i < 2; i++) {
@@ -369,7 +376,7 @@ async function newCode() {
     try {
       await upd({
         [`accounts/${m.u}/code`]: code, [`accounts/${m.u}/epoch`]: e,
-        [`codes/${m.code}`]: null, [`codes/${code}`]: { u: m.u, n: m.name, a: m.avatar },
+        [`codes/${m.code}`]: null,
         [`sessions/${uid}/e`]: e,
       });
       Object.assign(m, { code, epoch: e });
@@ -381,7 +388,9 @@ async function newCode() {
 
 async function setAvatar(a) {
   const m = S.me;
-  await upd({ [`accounts/${m.u}/avatar`]: a, [`pub/${m.u}/a`]: a, [`codes/${m.code}/a`]: a });
+  const patch = { [`accounts/${m.u}/avatar`]: a, [`pub/${m.u}/a`]: a };
+  if (!m.nofind) patch[`find/${m.u}`] = { n: m.name, a };
+  await upd(patch);
   m.avatar = a;
 }
 
@@ -475,7 +484,8 @@ async function signOut() {
   } catch (e) { /* gone anyway when the page closes */ }
   stopListening();
   try { await put(`sessions/${uid}`, null); } catch (e) { /* fine */ }
-  Object.assign(S, { status: 'out', me: null, links: {}, pub: {}, online: {}, inbox: {}, invites: {}, rl: {}, pending: [] });
+  Object.assign(S, { status: 'out', me: null, links: {}, pub: {}, online: {}, hidden: {}, inbox: {}, invites: {}, rl: {}, pending: [] });
+  findList = null;
   dropAllPics(); // no friends' pictures left behind on a shared device
   ui.refresh();
 }
@@ -513,7 +523,7 @@ async function addFriend(f) {
   try {
     await upd({
       [`links/${me}/${o}`]: 'sent', [`links/${o}/${me}`]: 'got',
-      [`rl/req/${me}`]: { w: fresh ? TS() : r.w, n: fresh ? 1 : r.n + 1, t: TS(), via: f.code },
+      [`rl/req/${me}`]: { w: fresh ? TS() : r.w, n: fresh ? 1 : r.n + 1, t: TS(), via: f.code || 'name' },
     });
     return 'sent';
   } catch (e) {
@@ -529,13 +539,65 @@ const notNow = (o) => put(`links/${S.me.u}/${o}`, null).catch(() => {});
 const cancelRequest = (o) => upd({ [`links/${S.me.u}/${o}`]: null, [`links/${o}/${S.me.u}`]: null }).catch(() => {});
 const removeFriend = (o) => upd({ [`links/${S.me.u}/${o}`]: null, [`links/${o}/${S.me.u}`]: null }).catch(() => {});
 async function block(o) {
-  const mine = S.links[o], patch = { [`links/${S.me.u}/${o}`]: 'blocked' };
+  // hide/<them>/<me> leaves me out of their searches, so blocking hides both ways
+  const mine = S.links[o], patch = { [`links/${S.me.u}/${o}`]: 'blocked', [`hide/${o}/${S.me.u}`]: true };
   if (mine === 'friend' || mine === 'sent') patch[`links/${o}/${S.me.u}`] = null;
   try { await upd(patch); return true; } catch (e) { return false; }
 }
 async function unblock(o) {
   await put(`links/${S.me.u}/${o}`, null).catch(() => {});
   put(`links/${o}/${S.me.u}`, null).catch(() => {}); // an old request of theirs, if any
+  put(`hide/${o}/${S.me.u}`, null).catch(() => {});
+}
+
+/* ---------- find friends by name ----------
+   find/<name> holds the name and animal of everyone who is findable by name (own pictures are never in it).
+   The list is small, so the page keeps a copy for half a minute and searches it right here: names that
+   start with the search come first, then names that have it anywhere. People I blocked, and people who
+   blocked me, are left out. At most 30 searches a minute: more just wait their turn, without a message. */
+const SEARCH_MAX = 30;
+let findList = null, findAt = 0, findGet = null;
+const searchTimes = [];
+function findAll() {
+  if (findList && now() - findAt < 30000) return Promise.resolve(findList);
+  if (!findGet) findGet = get('find').then((v) => { findList = v || {}; findAt = now(); return findList; }).finally(() => { findGet = null; });
+  return findGet;
+}
+const searchKey = (raw) => String(raw || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+async function searchNames(raw) {
+  const q = searchKey(raw);
+  if (q.length < 2 || !S.me) return [];
+  for (;;) {
+    while (searchTimes.length && Date.now() - searchTimes[0] > 60000) searchTimes.shift();
+    if (searchTimes.length < SEARCH_MAX) break;
+    await sleep(60000 - (Date.now() - searchTimes[0]) + 50);
+  }
+  searchTimes.push(Date.now());
+  const all = await findAll(), out = [];
+  for (const [u, v] of Object.entries(all)) {
+    if (!v || !S.me || u === S.me.u || S.links[u] === 'blocked' || S.hidden[u]) continue;
+    const i = u.indexOf(q);
+    if (i >= 0) out.push({ u, n: typeof v.n === 'string' ? v.n : u, a: AVATARS[v.a] ? v.a : 0, start: i === 0 });
+  }
+  return out.sort((a, b) => (b.start - a.start) || a.u.localeCompare(b.u));
+}
+// Online or not, for a search result: friends are known already; others are looked up, kept 20 seconds.
+const seenOnline = new Map();
+async function onlineNow(o) {
+  if (S.links[o] === 'friend') return !!S.online[o];
+  const c = seenOnline.get(o);
+  if (c && now() - c[0] < 20000) return c[1];
+  let on = false;
+  try { on = !!(await get(`presence/${o}`)); } catch (e) { /* not findable any more */ }
+  seenOnline.set(o, [now(), on]);
+  return on;
+}
+/** "Findable by name" in Me. Off takes the name out of the search list. */
+async function setFindable(on) {
+  const m = S.me;
+  await upd({ [`accounts/${m.u}/nofind`]: on ? null : true, [`find/${m.u}`]: on ? { n: m.name, a: m.avatar } : null });
+  m.nofind = !on;
+  if (on) store.set('pn.friends.find.' + m.u, String(now()));
 }
 
 /* ---------- chat ---------- */
@@ -648,6 +710,7 @@ const ICONS = {
   remove: '<svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 19.5c.7-3.4 3.2-5.3 6.5-5.3M15 16h6"/></svg>',
   pic: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 14.5c2 2 5 2 7 0"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
 };
 const CSS = `
 /* fixed and on top, so the panel covers the site's sticky top bar and any game's own layers */
@@ -731,6 +794,22 @@ h3:first-child{margin-top:0}
 .avatars button span:first-child{font-size:30px;line-height:1.1}
 .avatars button[aria-pressed=true]{border-color:var(--friend);background:rgba(94,207,174,.14)}
 .found{display:flex;align-items:center;gap:14px}
+.search{position:relative;display:block;margin:0 0 6px}
+.search .ic{position:absolute;left:15px;top:17px;width:21px;height:21px;color:var(--soft);pointer-events:none}
+.search input{width:100%;min-height:54px;padding:0 14px 0 46px;background:var(--card);border:2px solid var(--line);border-radius:27px;font-size:19px;outline:none;-webkit-appearance:none;appearance:none}
+.search input:focus{border-color:var(--friend)}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.said:empty{display:none}
+.said{margin:8px 0 0}
+.who-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:52px;padding:0;background:none;border:0;border-radius:12px;text-align:left;cursor:pointer}
+.who-b:focus-visible{outline:2px solid var(--friend);outline-offset:3px}
+.who-b:hover .name{text-decoration:underline}
+.profile{text-align:center;padding:8px 0 0}
+.profile .ava.big{width:104px;height:104px;font-size:60px;margin:0 auto 12px}
+.profile img.ava.big{display:block}
+.profile .name{display:block;font-size:26px;font-weight:700;overflow-wrap:anywhere}
+.profile .sub{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;color:var(--soft)}
+.profile-acts{display:grid;gap:8px;margin-top:20px}
 .found b{font-size:20px}
 .thread{display:flex;flex-direction:column;gap:6px}
 .msg{display:flex;align-items:flex-end;gap:6px;max-width:100%}
@@ -952,6 +1031,8 @@ const ui = (() => {
   }
 
   function go(v, p = {}) {
+    if (v === 'add') { v = 'friends'; p = { ...p, find: true }; }
+    if (v === 'code' && now() >= CODES_UNTIL) v = 'friends';
     if (S.status === 'in' && ['welcome', 'login', 'signup', 'recover', 'loading', 'broken'].includes(v)) v = firstView();
     if (S.status !== 'in' && !['welcome', 'login', 'signup', 'recover', 'recovered', 'loading', 'broken', 'made'].includes(v)) v = S.status === 'out' ? 'welcome' : S.status;
     if (v !== 'thread') stopThread();
@@ -975,7 +1056,7 @@ const ui = (() => {
     if (!cur || !cur.tab) return;
     const list = [];
     if (PAGE === 'play' && GAME) list.push(['invite', 'Invite', 'invite', 0]);
-    list.push(['friends', 'Friends', 'friends', linked('got').length], ['chats', 'Chats', 'chat', unreadTotal()], ['add', 'Add', 'add', 0], ['me', 'Me', 'me', 0]);
+    list.push(['friends', 'Friends', 'friends', linked('got').length], ['chats', 'Chats', 'chat', unreadTotal()], ['me', 'Me', 'me', 0]);
     tabsEl.replaceChildren(...list.map(([v, label, ic, n]) => h('button', {
       type: 'button', class: 'tab', role: 'tab', 'aria-selected': String(cur.tab === v), onclick: () => go(v),
     }, icon(ic), label, n ? h('span', { class: 'badge dot', 'aria-label': `${n} new` }, String(n)) : null)));
@@ -1043,7 +1124,7 @@ const ui = (() => {
       try { await navigator.clipboard.writeText(S.me.code); copy.lastChild.textContent = 'Copied!'; } catch (e) { const r = document.createRange(); r.selectNodeContents(big); getSelection().removeAllRanges(); getSelection().addRange(r); }
       setTimeout(() => { copy.lastChild.textContent = 'Copy code'; }, 2000);
     }, 'copy');
-    return { el: h('div', { class: 'card code-card' }, h('span', { class: 'small', text: 'My friend code' }), big, copy, h('p', { class: 'small', style: 'margin:12px 0 0', text: 'Show it to a friend. They type it in “Add” to send you a request.' })), big };
+    return { el: h('div', { class: 'card code-card' }, h('span', { class: 'small', text: 'My login code' }), big, copy, h('p', { class: 'small', style: 'margin:12px 0 0', text: 'You need it to log in on another device. Keep it secret, like a password. Friends find you by your name.' })), big };
   }
   const friendRow = (o, ...acts) => h('div', { class: 'row' }, avaOf(o), h('div', { class: 'who' }, h('span', { class: 'name', text: nameOf(o) }),
     S.links[o] === 'friend' ? h('span', { class: 'sub' }, h('span', { class: S.online[o] ? 'on' : 'off', 'aria-hidden': 'true' }), S.online[o] ? 'Online' : 'Not online') : null), h('div', { class: 'acts' }, acts));
@@ -1062,7 +1143,7 @@ const ui = (() => {
     welcome: () => ({
       title: 'Play with friends',
       build(b, f) {
-        if (S.signedOut) b.append(h('p', { class: 'note', text: 'You were signed out on this device. Log in again with your name and code.' }));
+        if (S.signedOut) b.append(h('p', { class: 'note', text: 'You were signed out on this device. Log in again with your name and login code.' }));
         const d = h('div', { class: 'empty' }); d.innerHTML = WAVE;
         b.append(d,
           h('p', { class: 'lede', text: 'Make an account to add friends, chat with them and invite them into games.' }),
@@ -1088,7 +1169,7 @@ const ui = (() => {
           err.textContent = ''; busy(make, 'Making it…');
           const r = await signup(name, avatar);
           if (r.error) { idle(make); err.textContent = 'That name is taken. Try another one, maybe with a number.'; input.focus(); return; }
-          made = { rescue: r.rescue, rerolled: false };
+          made = { rescue: r.rescue };
           go('made');
         });
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') make.click(); });
@@ -1101,16 +1182,12 @@ const ui = (() => {
       build(b, f) {
         if (!made || !S.me) { go(firstView()); return; }
         const card = codeCard();
-        const reroll = btn('Get a different code', 'quiet', async () => {
-          busy(reroll, 'Changing…');
-          if (await newCode()) { made.rerolled = true; card.big.textContent = S.me.code; reroll.remove(); } else idle(reroll);
-        });
         const saved = h('input', { type: 'checkbox', id: 'fx-saved' });
         const done = btn('Done', 'primary', () => { made = null; go('friends'); }, 'check', { disabled: true });
         saved.addEventListener('change', () => { done.disabled = !saved.checked; });
-        b.append(h('p', { class: 'lede', text: `Hi ${S.me.name}! This is your friend code.` }), card.el, made.rerolled ? '' : h('div', { style: 'text-align:center;margin-top:6px' }, reroll),
+        b.append(h('p', { class: 'lede', text: `Hi ${S.me.name}! This is your login code.` }), card.el,
           h('div', { class: 'rescue' }, h('b', { text: 'Your rescue code' }), h('span', { class: 'big', text: groups(made.rescue) }),
-            h('p', { text: 'Save it now: take a screenshot, write it on paper, or give it to a grown-up. If you forget your friend code, this gets you back in.' }),
+            h('p', { text: 'Save it now: take a screenshot, write it on paper, or give it to a grown-up. If you forget your login code, this gets you back in.' }),
             h('p', { class: 'small', style: 'margin:0', text: 'We can only show it this one time. Never show it to friends.' })),
           h('label', { class: 'check' }, saved, h('span', { text: 'I saved my rescue code' })));
         f.append(h('div', { class: 'right' }, done));
@@ -1123,7 +1200,7 @@ const ui = (() => {
         const name = nameInput({ id: 'fx-lname' });
         const code = codeInput({ id: 'fx-lcode', placeholder: 'ABC123' });
         const err = h('p', { class: 'err', role: 'alert' });
-        b.append(field('Your username', name), field('Your friend code', code, '6 letters and numbers'), err);
+        b.append(field('Your username', name), field('Your login code', code, '6 letters and numbers'), err);
         const go2 = btn('Log in', 'primary', async () => {
           if (!name.value.trim() || !code.value.trim()) { err.textContent = 'Type your username and your code.'; return; }
           err.textContent = ''; busy(go2, 'Checking…');
@@ -1161,14 +1238,98 @@ const ui = (() => {
     recovered: () => ({
       title: 'Welcome back!',
       build(b, f) {
-        b.append(h('p', { class: 'lede', text: 'Here is your new friend code. Your old code doesn’t work any more, and your friends are still your friends.' }), codeCard().el);
+        b.append(h('p', { class: 'lede', text: 'Here is your new login code. Your old code doesn’t work any more, and your friends are still your friends.' }), codeCard().el);
         f.append(h('div', { class: 'right' }, btn('Done', 'primary', () => go('friends'), 'check')));
       },
     }),
 
-    friends: () => {
-      let list;
-      const draw = () => {
+    friends: (p) => {
+      let list, results, said, input, timer = 0, seq = 0, q = '', hits = [], shown = 10, sig = '';
+      const searching = () => q.length >= 2;
+      const linkLabel = (o) => ({ friend: 'Friends', sent: 'Asked', got: 'Accept' })[S.links[o]] || 'Add';
+      const say = (r, n) => {
+        said.className = 'said lede' + (r === 'sent' || r === 'friends' ? ' ok' : '');
+        said.textContent = {
+          sent: `Request sent! When ${n} says yes, you are friends.`, friends: `You and ${n} are friends now!`, already: `${n} is already your friend.`,
+          waiting: `You already asked ${n}. Now they need to say yes.`, blocked: `You blocked ${n}. A grown-up can unblock them in Grown-up corner.`,
+          full: 'You have 100 friends, the most there can be. Remove one to add another.', limit: 'You sent lots of requests. Try again in a little while.',
+          self: 'That’s you!', cant: 'That request didn’t go through. Try again in a moment.',
+        }[r] || '';
+      };
+      const resultRow = (r) => {
+        const l = S.links[r.u], done = l === 'friend' || l === 'sent';
+        const dot = h('span', { class: 'off', 'aria-hidden': 'true' }), st = h('span', { text: ' ' });
+        onlineNow(r.u).then((on) => { dot.className = on ? 'on' : 'off'; st.textContent = on ? 'Online' : 'Not online'; });
+        const add = btn(linkLabel(r.u), done ? 'quiet' : 'soft', async () => {
+          busy(add, l === 'got' ? 'Adding…' : 'Asking…');
+          const res = await addFriend(r);
+          idle(add);
+          say(res, r.n);
+          sig = ''; drawResults();
+        }, done ? null : (l === 'got' ? 'check' : 'add'), { disabled: done ? true : null, 'aria-label': done ? `${r.n}: ${linkLabel(r.u)}` : `${linkLabel(r.u)} ${r.n}` });
+        return h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'who-b', onclick: () => go('person', { u: r.u, n: r.n, a: r.a, q }) },
+            l === 'friend' ? avaOf(r.u) : ava(r.a), h('span', { class: 'who' }, h('span', { class: 'name', text: r.n }), h('span', { class: 'sub' }, dot, st))),
+          h('div', { class: 'acts' }, add));
+      };
+      const drawResults = () => {
+        if (!results) return;
+        if (!searching()) { sig = ''; results.replaceChildren(); return; }
+        if (!hits) { if (sig !== 'wait') { sig = 'wait'; results.replaceChildren(h('p', { class: 'small', text: 'Looking…' })); } return; }
+        const vis = hits.filter((r) => S.links[r.u] !== 'blocked' && !S.hidden[r.u]);
+        const now2 = q + '|' + shown + '|' + vis.slice(0, shown).map((r) => r.u + ':' + (S.links[r.u] || '') + ':' + (S.pics[r.u] ? 1 : 0)).join() + '|' + vis.length;
+        if (now2 === sig) return; // nothing changed: keep the rows, so keyboard focus stays put
+        sig = now2;
+        if (!vis.length) { results.replaceChildren(empty('No one found. Try a shorter name.')); return; }
+        results.replaceChildren(h('h3', { text: plural(vis.length, 'person found', 'people found') }), ...vis.slice(0, shown).map(resultRow),
+          vis.length > shown ? btn(`Show more (${vis.length - shown})`, 'quiet wide', () => { shown += 10; drawResults(); const all = results.querySelectorAll('.who-b'); if (all[shown - 10]) all[shown - 10].focus(); }) : '');
+      };
+      const run = async () => {
+        clearTimeout(timer);
+        const v = searchKey(input.value);
+        if (v.length < 2) { seq++; q = ''; hits = []; said.textContent = ''; draw(); drawResults(); return; }
+        if (v === q && hits) return;
+        const my = ++seq;
+        q = v; shown = 10; said.textContent = '';
+        if (!findList) hits = null; // the first search waits for the list; after that results come at once
+        draw(); drawResults();
+        let r = [];
+        try { r = await searchNames(v); } catch (e) { r = []; }
+        if (my !== seq) return;
+        hits = r; drawResults();
+      };
+      const view = {
+        title: 'Friends', ...tabsFor('friends'),
+        build(b, f) {
+          input = h('input', { id: 'fx-find', type: 'search', placeholder: 'Search by name', maxlength: '16', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'search', 'aria-label': 'Search for a friend by name', 'aria-controls': 'fx-hits', value: p.q || '' });
+          input.addEventListener('input', () => { clearTimeout(timer); if (searchKey(input.value).length < 2) run(); else timer = setTimeout(run, 300); });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); run(); }
+            if (e.key === 'ArrowDown') { const first = results.querySelector('.who-b'); if (first) { e.preventDefault(); first.focus(); } }
+          });
+          said = h('p', { class: 'said lede', role: 'status' });
+          results = h('div', { id: 'fx-hits', 'aria-live': 'polite' });
+          // arrow keys move between results
+          results.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            const all = [...results.querySelectorAll('.who-b')], i = all.indexOf(e.target);
+            if (i < 0) return;
+            e.preventDefault();
+            if (e.key === 'ArrowUp' && i === 0) input.focus(); else (all[i + (e.key === 'ArrowDown' ? 1 : -1)] || all[i]).focus();
+          });
+          list = h('div');
+          b.append(h('label', { class: 'search' }, icon('search'), input), said, results, list);
+          draw();
+          if (p.q) run();
+          if (p.find) view.focus = input;
+          if (now() < CODES_UNTIL) f.append(btn('Have a friend code?', 'quiet', () => go('code'), 'key'));
+        },
+        refresh: () => { draw(); drawResults(); },
+      };
+      return view;
+      function draw() {
+        if (!list) return;
+        list.hidden = searching();
         const got = linked('got'), mine = friends(), sent = linked('sent');
         const parts = [];
         if (got.length) {
@@ -1180,7 +1341,7 @@ const ui = (() => {
           for (const o of mine) {
             const row = friendRow(o, btn('Chat', 'soft', () => go('thread', { o }), 'chat'), btn('More', 'quiet', () => { moreRow.hidden = !moreRow.hidden; }, null, { 'aria-expanded': 'false' }));
             const moreRow = h('div', { class: 'more', hidden: true },
-              btn('Remove friend', 'quiet', () => go('confirm', { title: 'Remove friend?', text: `${nameOf(o)} will not be your friend any more. You can add them again with their code.`, yes: 'Remove friend', act: () => removeFriend(o), next: 'friends' }), 'remove'),
+              btn('Remove friend', 'quiet', () => go('confirm', { title: 'Remove friend?', text: `${nameOf(o)} will not be your friend any more. You can find them again by their name.`, yes: 'Remove friend', act: () => removeFriend(o), next: 'friends' }), 'remove'),
               btn('Block', 'warn', () => go('confirm', { title: `Block ${nameOf(o)}?`, text: `${nameOf(o)} can’t chat with you, invite you or ask to be your friend. They are not told.`, yes: 'Block', act: () => block(o), next: 'friends' }), 'stop'),
               btn('Report', 'quiet', () => go('report', { o, back: ['friends'] }), 'flag'));
             row.querySelector('.acts').lastChild.addEventListener('click', (e) => e.currentTarget.setAttribute('aria-expanded', String(!moreRow.hidden)));
@@ -1191,12 +1352,48 @@ const ui = (() => {
           parts.push(h('h3', { text: 'Waiting for an answer' }));
           for (const o of sent) parts.push(friendRow(o, btn('Cancel', 'quiet', () => cancelRequest(o))));
         }
-        if (!got.length && !mine.length) parts.unshift(empty('No friends yet. Ask a friend for their code.', sent.length ? null : btn('Add a friend', 'soft', () => go('add'), 'add')));
+        if (!got.length && !mine.length) parts.unshift(empty('Search for a friend by name.'));
         list.replaceChildren(...parts);
+      }
+    },
+
+    // a person found by name
+    person: (p) => {
+      const o = p.u;
+      let box, msg, last = null;
+      const nm = () => (S.pub[o] && S.pub[o].n) || p.n;
+      const draw = () => {
+        const l = S.links[o] || '';
+        if (l === last) return;
+        last = l;
+        const dot = h('span', { class: 'off', 'aria-hidden': 'true' }), st = h('span', { text: ' ' });
+        onlineNow(o).then((on) => { dot.className = on ? 'on' : 'off'; st.textContent = on ? 'Online' : 'Not online'; });
+        const acts = [];
+        if (l === 'friend') acts.push(btn(`Chat with ${nm()}`, 'primary', () => go('thread', { o }), 'chat'));
+        else if (l === 'sent') acts.push(h('p', { class: 'lede', text: `You asked ${nm()}. Now they need to say yes.` }));
+        else if (l === 'blocked') acts.push(h('p', { class: 'lede', text: `You blocked ${nm()}. A grown-up can unblock them in Grown-up corner.` }));
+        else {
+          const add = btn(l === 'got' ? 'Accept friend request' : 'Add friend', 'primary', async () => {
+            busy(add, 'One moment…');
+            const r = await addFriend({ u: o, n: nm(), a: p.a });
+            idle(add);
+            msg.textContent = { sent: `Request sent! When ${nm()} says yes, you are friends.`, friends: `You and ${nm()} are friends now!`, full: 'You have 100 friends, the most there can be.', limit: 'You sent lots of requests. Try again in a little while.' }[r] || (r === 'waiting' ? '' : 'That request didn’t go through. Try again in a moment.');
+            msg.className = 'lede' + (r === 'sent' || r === 'friends' ? ' ok' : '');
+          }, l === 'got' ? 'check' : 'add');
+          acts.push(add);
+        }
+        if (l !== 'blocked') acts.push(btn('Block', 'warn', () => go('confirm', { title: `Block ${nm()}?`, text: `${nm()} can’t find you, chat with you, invite you or ask to be your friend. They are not told.`, yes: 'Block', act: () => block(o), next: 'friends', back: ['person', p] }), 'stop'));
+        box.replaceChildren(h('div', { class: 'profile' }, l === 'friend' ? avaOf(o, true) : ava(p.a, true), h('span', { class: 'name', text: nm() }), h('span', { class: 'sub' }, dot, st)),
+          h('div', { class: 'profile-acts' }, acts));
       };
       return {
-        title: 'Friends', ...tabsFor('friends'),
-        build(b, f) { list = h('div'); b.append(list); draw(); f.append(h('div', { class: 'right' }, btn('Add a friend', 'primary', () => go('add'), 'add'))); },
+        title: p.n, back: ['friends', { q: p.q }],
+        build(b, f) {
+          box = h('div'); msg = h('p', { class: 'lede', role: 'status', style: 'margin-top:14px;text-align:center' });
+          b.append(box, msg);
+          draw();
+          f.append(btn('Back', 'quiet', () => go('friends', { q: p.q })));
+        },
         refresh: draw,
       };
     },
@@ -1205,7 +1402,7 @@ const ui = (() => {
       let list;
       const draw = () => {
         const rows = Object.entries(S.inbox).filter(([o]) => S.links[o] === 'friend').sort((a, b) => b[1].t - a[1].t);
-        if (!rows.length) { list.replaceChildren(empty(friends().length ? 'No chats yet. Pick a friend and say hi.' : 'No friends yet. Ask a friend for their code.', btn(friends().length ? 'See my friends' : 'Add a friend', 'soft', () => go(friends().length ? 'friends' : 'add')))); return; }
+        if (!rows.length) { list.replaceChildren(empty(friends().length ? 'No chats yet. Pick a friend and say hi.' : 'No friends yet. Search for a friend by name.', btn(friends().length ? 'See my friends' : 'Find a friend', 'soft', () => go(friends().length ? 'friends' : 'add')))); return; }
         list.replaceChildren(...rows.map(([o, t]) => friendRow(o, t.n ? h('span', { class: 'badge', 'aria-label': `${t.n} new` }, String(t.n)) : null, btn('Open', 'soft', () => go('thread', { o }), 'chat'))));
       };
       return {
@@ -1268,10 +1465,10 @@ const ui = (() => {
       };
     },
 
-    add: () => {
+    code: () => {
       let found = null;
       return {
-        title: 'Add a friend', ...tabsFor('add'),
+        title: 'Add with a code', back: ['friends'],
         build(b, f) {
           const input = codeInput({ id: 'fx-code', placeholder: 'ABC123', 'aria-describedby': 'fx-code-hint' });
           const err = h('p', { class: 'err', role: 'alert' });
@@ -1285,7 +1482,7 @@ const ui = (() => {
               sent: `Request sent! When ${found.n} says yes, you are friends.`, friends: `You and ${found.n} are friends now!`, already: `${found.n} is already your friend.`,
               waiting: `You already asked ${found.n}. Now they need to say yes.`, blocked: `You blocked ${found.n}. A grown-up can unblock them in Grown-up corner.`,
               full: 'You have 100 friends, the most there can be. Remove one to add another.', limit: 'You sent lots of requests. Try again in a little while.',
-              self: 'That is your own code!', cant: 'That request didn’t go through. Check the code and try again.',
+              self: 'That is your own code!', cant: 'That request didn’t go through. Check the code and try again.', already: `${found.n} is already your friend.`,
             }[r];
             result.replaceChildren(h('p', { class: r === 'sent' || r === 'friends' ? 'lede ok' : 'lede', text: say }));
             send.disabled = true; found = null;
@@ -1312,9 +1509,9 @@ const ui = (() => {
           };
           input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); look(); });
           input.addEventListener('keydown', (e) => { if (e.key === 'Enter') (found ? send : { click: look }).click(); });
-          const hint = h('span', { class: 'hint', id: 'fx-code-hint', text: 'Your friend finds it under “Me”.' });
+          const hint = h('span', { class: 'hint', id: 'fx-code-hint', text: 'Old friend codes work until 14 January. After that, find friends by name.' });
           b.append(h('label', { class: 'field' }, h('span', { text: 'Type your friend’s code' }), input, hint), err, result);
-          f.append(h('div', { class: 'right' }, send));
+          f.append(btn('Back', 'quiet', () => go('friends')), h('div', { class: 'right' }, send));
         },
       };
     },
@@ -1323,15 +1520,21 @@ const ui = (() => {
       title: 'Me', ...tabsFor('me'),
       build(b, f) {
         const card = codeCard();
+        const findB = btn(S.me.nofind ? 'Turn on' : 'Turn off', S.me.nofind ? 'soft' : 'quiet', async () => {
+          busy(findB, 'One moment…');
+          try { await setFindable(!!S.me.nofind); } catch (e) { /* stays as it was */ }
+          go('me');
+        }, 'search');
         b.append(h('div', { class: 'row', style: 'border:0;padding-top:0' }, avaOf(S.me.u, true), h('div', { class: 'who' }, h('span', { class: 'name', style: 'font-size:22px', text: S.me.name }), h('span', { class: 'sub', text: 'That’s you!' }))),
           card.el,
           h('h3', { text: 'Settings' }),
-          h('div', { style: 'display:grid;gap:8px' },
+          h('div', { class: 'toggle' }, h('div', {}, h('b', { text: 'Findable by name' }), h('p', { class: 'small', style: 'margin:0', text: S.me.nofind ? 'Off: nobody can find you by searching. Friends you have stay.' : 'On: people can find you by searching for your name.' })), findB),
+          h('div', { style: 'display:grid;gap:8px;margin-top:8px' },
             btn('Change my picture', '', () => go('avatar'), 'pic'),
-            btn('Get a new friend code', '', () => go('confirm', { title: 'Get a new friend code?', text: 'Your old code stops working. Friends you already have stay your friends. On other devices you log in again with the new code.', yes: 'Get a new code', act: newCode, next: 'me' }), 'key'),
+            btn('Get a new login code', '', () => go('confirm', { title: 'Get a new login code?', text: 'Your old code stops working. Friends you already have stay your friends. On other devices you log in again with the new code. If you ever showed your code to someone, do this.', yes: 'Get a new code', act: newCode, next: 'me' }), 'key'),
             btn('Grown-up corner', '', () => go('gate'), 'shield'),
-            btn('Sign out', 'warn', () => go('confirm', { title: 'Sign out?', text: 'You can come back any time with your username and friend code.', yes: 'Sign out', act: signOut, next: 'welcome' }), 'out')));
-        f.append(h('div', { class: 'right' }, btn('Add a friend', 'primary', () => go('add'), 'add')));
+            btn('Sign out', 'warn', () => go('confirm', { title: 'Sign out?', text: 'You can come back any time with your username and login code.', yes: 'Sign out', act: signOut, next: 'welcome' }), 'out')));
+        f.append(h('div', { class: 'right' }, btn('Find a friend', 'primary', () => go('add'), 'search')));
       },
       refresh() { const big = body.querySelector('.code-card .big'); if (big) big.textContent = S.me.code; },
     }),
@@ -1392,7 +1595,7 @@ const ui = (() => {
       let list, send;
       const draw = () => {
         const mine = friends();
-        if (!mine.length) { list.replaceChildren(empty('No friends yet. Ask a friend for their code.', btn('Add a friend', 'soft', () => go('add'), 'add'))); return; }
+        if (!mine.length) { list.replaceChildren(empty('No friends yet. Search for a friend by name.', btn('Find a friend', 'soft', () => go('add'), 'search'))); return; }
         list.replaceChildren(...mine.map((o) => {
           const box = h('input', { type: 'checkbox', checked: picked.has(o) ? true : null, onchange: (e) => { if (e.target.checked) picked.add(o); else picked.delete(o); send.disabled = !picked.size; } });
           return h('label', { class: 'check row' }, box, avaOf(o), h('span', { class: 'who' }, h('span', { class: 'name', text: nameOf(o) }),
