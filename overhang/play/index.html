@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8fa9c4">
+<title>Overhang</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2318202c%27/%3E%3Cpath d=%27M7 9h18v5H15v11h-5V14H7z%27 fill=%27%23ff8a3c%27/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./assets/index-Do1czh8A.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BCrmpdxX.css">
+<meta name="description" content="Climb 341 metres of floating junk, with nothing to catch you. Go alone, chained to your friends, or with lava at your heels.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E">
+</head>
+<body>
+<canvas id="view" aria-label="Overhang, a climbing game"></canvas>
+<div id="hud" hidden>
+  <div id="height"><b id="now">0</b><span>m</span></div>
+  <div id="best"></div>
+  <div id="gauge" aria-hidden="true"><i class="fill"></i><i class="mark best"></i><i class="mark ghost"></i><i class="mark now"></i></div>
+</div>
+<div id="tags" aria-hidden="true"></div>
+<ul id="crew" hidden></ul>
+<div id="heat" aria-hidden="true"></div>
+<div id="count" role="status" hidden></div>
+<div id="hint" role="status"></div>
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button id="t-jump" type="button">Jump</button>
+  <button id="t-drop" type="button">Slide</button>
+  <button id="t-restart" type="button" aria-label="Start again from the ground">↺</button>
+  <button id="t-menu" type="button" aria-label="Pause">II</button>
+</div>
+<div id="card">
+  <h1>Overhang</h1>
+  <p id="state">Loading</p>
+  <div id="menu">
+    <button id="go" type="button" disabled>Climb</button>
+    <button class="game" id="m-chain" type="button" disabled><b>Chained Together</b><span>2 to 4 friends on one chain</span></button>
+    <button class="game" id="m-lava" type="button" disabled><b>Lava Is Rising</b><span>Alone or with friends</span></button>
+  </div>
+  <div id="party" hidden>
+    <button class="big" id="p-go" type="button">Start</button>
+    <div id="p-modes" role="group" aria-label="Game"><button type="button" data-mode="chain">Chained Together</button><button type="button" data-mode="lava">Lava Is Rising</button></div>
+    <div id="p-code"><span>Party code</span><b class="oh-code"></b></div>
+    <div id="p-invite"><button type="button" id="p-friends" hidden>Invite friends</button><button type="button" id="p-copy">Copy invite link</button></div>
+    <ul id="p-list"></ul>
+    <button class="big" id="p-open" type="button">Play with friends</button>
+    <form id="p-join"><label for="p-type">Got a code from a friend?</label><div><input id="p-type" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PEAK-12345"><button type="submit">Join</button></div></form>
+    <button id="p-back" type="button">‹ Back</button>
+  </div>
+  <dl id="keys"></dl>
+  <div id="settings">
+    <label>Look speed <input id="speed" type="range" min="0.3" max="2.5" step="0.05" value="1"></label>
+    <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+    <label>Motion blur <input id="blur" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  </div>
+  <a id="home" href="../../" hidden>‹ All games</a>
+</div>
+<script type="module" src="../../stats.js" data-stats-page="play" data-stats-game="overhang"></script>
+<script type="module" src="../../friends.js" data-friends-page="play" data-friends-root="../../" data-friends-game="overhang"></script>
+</body>
+</html>

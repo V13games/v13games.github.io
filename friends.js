@@ -15,7 +15,7 @@
                                                        that keeps shared worlds (TileCity). Only paths under tc/.
    Without Firebase settings this file is not loaded at all. */
 const CONFIG = {"apiKey":"AIzaSyDz6QhrjS3NZnmdbaEpSHI4gk3x-VihnMY","authDomain":"project-neutral-2cada.firebaseapp.com","databaseURL":"https://project-neutral-2cada-default-rtdb.europe-west1.firebasedatabase.app","projectId":"project-neutral-2cada","storageBucket":"project-neutral-2cada.firebasestorage.app","messagingSenderId":"394763262384","appId":"1:394763262384:web:abc7e20987bf1c8f719e75"};
-const GAMES = [{"s":"stale-light","t":"Stale Light"},{"s":"luftvejen","t":"Luftvejen"},{"s":"flipklods","t":"Flipklods"},{"s":"zigwave","t":"ZIGWAVE"},{"s":"kodeord","t":"Kodeord"},{"s":"tessera","t":"Tessera"},{"s":"orechip","t":"OreChip Casino"},{"s":"bean-scramble","t":"Bean Scramble"},{"s":"voidlings","t":"Voidlings"},{"s":"strafe-arena","t":"Strafe Arena"},{"s":"firnline","t":"Firnline"},{"s":"pixel-dominion","t":"Pixel Dominion"},{"s":"blockhold","t":"Blockhold"},{"s":"cloudfarm","t":"CloudFarm"},{"s":"tilecity","t":"TileCity"}];
+const GAMES = [{"s":"stale-light","t":"Stale Light"},{"s":"luftvejen","t":"Luftvejen"},{"s":"flipklods","t":"Flipklods"},{"s":"zigwave","t":"ZIGWAVE"},{"s":"kodeord","t":"Kodeord"},{"s":"tessera","t":"Tessera"},{"s":"orechip","t":"OreChip Casino"},{"s":"bean-scramble","t":"Bean Scramble"},{"s":"voidlings","t":"Voidlings"},{"s":"strafe-arena","t":"Strafe Arena"},{"s":"firnline","t":"Firnline"},{"s":"pixel-dominion","t":"Pixel Dominion"},{"s":"blockhold","t":"Blockhold"},{"s":"cloudfarm","t":"CloudFarm"},{"s":"tilecity","t":"TileCity"},{"s":"overhang","t":"Overhang"}];
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const TAG = document.querySelector('script[data-friends-page]');
 const PAGE = (TAG && TAG.dataset.friendsPage) || 'home';
@@ -43,6 +43,8 @@ const ROOMS = {
   firnline: { param: 'ride', find: () => txt('[data-testid="online-ride-code"]'), keep: true },
   voidlings: { param: 'join', find: () => txt('.lobby-code') },
   'pixel-dominion': { param: 'lobby', find: () => { for (const e of document.querySelectorAll('.title')) { const m = /^Private lobby ([A-Za-z0-9-]+)$/.exec(e.textContent.trim()); if (m) return m[1]; } return ''; } },
+  // Overhang: a party of up to four, for Chained Together and Lava Is Rising.
+  overhang: { param: 'party', find: () => (window.__overhang && window.__overhang.room) || '' },
   // TileCity's worlds are saved under an account, so this code is the world's id and not something to read out.
   tilecity: { param: 'world', find: () => (window.__tilecity && window.__tilecity.room) || '', world: true },
 };
@@ -1190,6 +1192,7 @@ const ui = (() => {
     firnline: { x: 0.7 },
     'pixel-dominion': { x: 0.85, short: { x: 0.7 }, narrow: { x: 0.7 } },
     blockhold: { x: 0.5 },
+    overhang: { x: 0.66, short: { x: 0.6 }, narrow: { x: 0.45 } },
     tilecity: { edge: 'r', y: 0.36, short: { edge: 'r', y: 0.3 }, narrow: { edge: 'l', y: 0.75 } },
     cloudfarm: { x: 0.3, short: { x: 0.82 }, narrow: { edge: 'l', y: 0.45 } },
   };
