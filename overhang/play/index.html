@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#8fa9c4">
 <title>Overhang</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2318202c%27/%3E%3Cpath d=%27M7 9h18v5H15v11h-5V14H7z%27 fill=%27%23ff8a3c%27/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="./assets/index-Do1czh8A.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BCrmpdxX.css">
+  <script type="module" crossorigin src="./assets/index-BKgJ6oXj.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BubkDWT8.css">
 <meta name="description" content="Climb 341 metres of floating junk, with nothing to catch you. Go alone, chained to your friends, or with lava at your heels.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E">
 </head>
@@ -25,10 +29,17 @@
 <div id="hint" role="status"></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
+  <button id="t-sprint" type="button">Sprint</button>
   <button id="t-jump" type="button">Jump</button>
   <button id="t-drop" type="button">Slide</button>
   <button id="t-restart" type="button" aria-label="Start again from the ground">↺</button>
   <button id="t-menu" type="button" aria-label="Pause">II</button>
+</div>
+<div id="arrange" role="group" aria-label="Move the buttons" hidden>
+  <p>Drag the buttons to where your thumbs are.</p>
+  <label>Size <input id="a-size" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+  <label>Left-handed <input id="a-left" type="checkbox"></label>
+  <div><button id="a-reset" type="button">Reset</button><button id="a-done" type="button">Done</button></div>
 </div>
 <div id="card">
   <h1>Overhang</h1>
@@ -45,7 +56,7 @@
     <div id="p-invite"><button type="button" id="p-friends" hidden>Invite friends</button><button type="button" id="p-copy">Copy invite link</button></div>
     <ul id="p-list"></ul>
     <button class="big" id="p-open" type="button">Play with friends</button>
-    <form id="p-join"><label for="p-type">Got a code from a friend?</label><div><input id="p-type" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PEAK-12345"><button type="submit">Join</button></div></form>
+    <form id="p-join"><label for="p-type">Got a code from a friend?</label><div><input id="p-type" type="text" maxlength="14" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go" spellcheck="false" placeholder="PEAK-12345"><button type="submit">Join</button></div></form>
     <button id="p-back" type="button">‹ Back</button>
   </div>
   <dl id="keys"></dl>
@@ -54,6 +65,7 @@
     <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
     <label>Motion blur <input id="blur" type="range" min="0" max="1" step="0.05" value="0.5"></label>
   </div>
+  <div id="fit"><button id="f-move" type="button">Move the buttons</button><button id="f-full" type="button" hidden>Full screen</button></div>
   <a id="home" href="../../" hidden>‹ All games</a>
 </div>
 <script type="module" src="../../stats.js" data-stats-page="play" data-stats-game="overhang"></script>
