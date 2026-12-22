@@ -870,6 +870,16 @@ h3:first-child{margin-top:0}
 .spin{width:34px;height:34px;margin:30px auto 14px;border:3px solid var(--line);border-top-color:var(--friend);border-radius:50%;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.join{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:26px 26px 20px;border:1px solid rgba(94,207,174,.5);border-radius:24px;background:#262623;box-shadow:0 30px 90px rgba(0,0,0,.6);animation:joinin .3s cubic-bezier(.2,.8,.2,1);outline:none}
+@keyframes joinin{from{opacity:0;transform:translate(-50%,-46%)}}
+.join svg.wave{display:block;width:132px;margin:0 auto 6px}
+.join>div:first-child{text-align:center}.join>div:first-child svg{width:132px;height:96px}
+.join h2{margin:4px 0 6px;text-align:center;font-size:27px;line-height:1.2}
+.join .why{margin:14px 0 20px;padding:0;list-style:none;display:grid;gap:10px;font-size:17px}
+.join .why li{display:flex;align-items:center;gap:12px}.join .why .ic,.join .why .nc{width:24px;height:24px;flex:none;color:var(--friend-hi)}
+.join .pick{display:grid;gap:10px}.join .pick .b{width:100%;min-height:52px;font-size:17px}
+@media (max-height:520px){.join>div:first-child{display:none}.join{padding:16px 20px 12px;width:min(600px,calc(100vw - 24px))}.join .why{margin:8px 0 12px;gap:4px}.join .pick{grid-template-columns:1fr 1fr}.join .pick .b.quiet{grid-column:1/-1;min-height:44px}}
+@media (prefers-reduced-motion:reduce){.join{animation:none}}
 .toasts{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 20px));pointer-events:none}
 .play .toasts{top:56px}
 .toast{pointer-events:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:#2b2b28;border:1px solid rgba(94,207,174,.5);box-shadow:0 18px 50px rgba(0,0,0,.5);animation:pop .25s ease-out}
@@ -1097,6 +1107,69 @@ const coinViews = (k) => ({
 const ui = (() => {
   let host, root, shell, panel, scrim, titleEl, backBtn, tabsEl, body, foot, toasts, fab, view = null, cur = null, opener = null;
   let rerender = 0, threadOff = null, threadWith = '', made = null;
+  const meButtons = () => Array.from(document.querySelectorAll('[data-account]'));
+  let meSig = '';
+  /** The corner of the page: your picture and name when signed in, otherwise "Account". */
+  function drawMe() {
+    if (S.status === 'loading') return;
+    const mine = S.status === 'in', pic = mine && S.pics[S.me.u], sig = mine ? `${S.me.name}|${S.me.avatar}|${pic ? pic.length : 0}` : S.status;
+    if (sig === meSig) return;
+    meSig = sig;
+    for (const b of meButtons()) {
+      b.hidden = S.status === 'broken';
+      b.classList.toggle('in', mine);
+      b.title = mine ? 'My account' : 'Make an account or log in';
+      b.setAttribute('aria-label', mine ? `My account: ${S.me.name}` : 'Account: make one or log in');
+      b.querySelector('.me-name').textContent = mine ? S.me.name : 'Account';
+      const face = b.querySelector('.me-face');
+      if (pic) face.replaceChildren(h('img', { src: pic, alt: '' }));
+      else if (mine) face.textContent = (AVATARS[S.me.avatar] || AVATARS[0])[0];
+      else face.innerHTML = ICONS.me;
+    }
+  }
+
+  /* ---- no account on this device: a card asks once, and after "Not now" not again for a week ---- */
+  const JOIN_WAIT = 7 * DAY;
+  let join = null, joinTimer = 0, joinSeen = false;
+  function maybeJoin() {
+    if (S.status === 'in') joinSeen = true; // signing out doesn't bring it up
+    if (joinSeen || PAGE === 'play' || S.status !== 'out' || C.open === null || S.signedOut) return;
+    joinSeen = true;
+    if (Date.now() - (+store.get('pn.join.no') || 0) < JOIN_WAIT) return;
+    const ask = () => {
+      const a = document.activeElement;
+      if (S.status !== 'out' || join || !panel.hidden) return;
+      // Somebody typing in the search box, or in the menu, is not interrupted.
+      if ((a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || document.documentElement.classList.contains('menu-open')) { joinTimer = setTimeout(ask, 4000); return; }
+      joinCard();
+    };
+    joinTimer = setTimeout(ask, 900);
+  }
+  function joinCard() {
+    if (join) return;
+    clearTimeout(joinTimer);
+    joinSeen = true;
+    if (!panel.hidden) close();
+    const from = document.activeElement, was = document.documentElement.style.overflow;
+    const shut = () => { join.remove(); join = null; scrim.hidden = true; document.documentElement.style.overflow = was; if (from && from.focus && from !== document.body) from.focus({ preventScroll: true }); };
+    const no = () => { store.set('pn.join.no', String(Date.now())); shut(); };
+    const pic = h('div'); pic.innerHTML = WAVE;
+    const why = (ic, text) => h('li', {}, ic, h('span', { text }));
+    join = h('div', { class: 'join', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fx-join', tabindex: '-1' }, pic,
+      h('h2', { id: 'fx-join', text: 'Want an account?' }),
+      h('p', { class: 'lede', style: 'margin:0;text-align:center', text: 'It’s free. You only need a name: no email, no password.' }),
+      h('ul', { class: 'why' }, why(icon('friends'), 'Play and chat with your friends'), C.open ? why(nc(), 'Earn N coins and get extras in the games') : null, why(icon('check'), 'Use it on every computer, tablet and phone')),
+      h('div', { class: 'pick' },
+        btn('Create one', 'primary', () => { shut(); open('signup'); }),
+        btn('I already have one: log in', 'soft', () => { shut(); open('login'); }),
+        btn('Not now', 'quiet', no)));
+    join.no = no;
+    scrim.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    shell.append(join);
+    join.focus({ preventScroll: true });
+  }
+
   const topButtons = () => Array.from(document.querySelectorAll('[data-friends-open]'));
 
   // Where the Friends tab hangs in each game, picked to miss that game's own buttons: x runs from
@@ -1167,7 +1240,7 @@ const ui = (() => {
     root = host.attachShadow({ mode: 'open' });
     root.append(h('style', { text: CSS + COIN_CSS }));
     shell = h('div', { class: 'fx' + (PAGE === 'play' ? ' play' : '') });
-    scrim = h('div', { class: 'scrim', hidden: true, onclick: close });
+    scrim = h('div', { class: 'scrim', hidden: true, onclick: () => (join ? join.no() : close()) });
     titleEl = h('h2', { id: 'fx-title', tabindex: '-1' });
     backBtn = btn('Back', 'quiet', () => back(), 'back');
     backBtn.hidden = true;
@@ -1191,6 +1264,7 @@ const ui = (() => {
     root.addEventListener('keydown', onKey);
     document.body.append(host);
     for (const b of topButtons()) { b.hidden = false; b.addEventListener('click', () => open()); }
+    for (const b of meButtons()) b.addEventListener('click', () => (S.status === 'in' ? open('me') : S.status === 'out' && !made ? joinCard() : open()));
     for (const b of document.querySelectorAll('[data-coins-open]')) b.addEventListener('click', () => open('coins'));
     for (const b of document.querySelectorAll('[data-coins-note] button')) b.addEventListener('click', () => (coinStatus() === 'in' ? open('coins') : open()));
     window.Friends = Object.freeze({
@@ -1211,6 +1285,12 @@ const ui = (() => {
   }
 
   function onKey(e) {
+    if (join) {
+      if (e.key === 'Escape') { e.preventDefault(); join.no(); return; }
+      if (e.key !== 'Tab') return;
+      const bs = Array.from(join.querySelectorAll('button')), at = bs.indexOf(root.activeElement), to = e.shiftKey ? (at <= 0 ? bs.length - 1 : at - 1) : (at + 1) % bs.length;
+      e.preventDefault(); bs[to].focus(); return;
+    }
     if (panel.hidden) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab') return;
@@ -1293,6 +1373,8 @@ const ui = (() => {
   function refresh() {
     coinsChanged();
     emit('change'); // the account, the friends or who is online: for games
+    drawMe();
+    maybeJoin();
     if (rerender) return;
     rerender = requestAnimationFrame(() => {
       rerender = 0;

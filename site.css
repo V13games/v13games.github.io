@@ -63,6 +63,23 @@ img{max-width:100%}
 .friends-btn svg{width:20px;height:20px;fill:none;stroke:#7fe0c3;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .friends-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:2px;padding:0 6px;border-radius:10px;background:#5ecfae;color:#0f201a;font:800 12px/1 var(--sans);letter-spacing:0}
 @media (max-width:420px){.friends-btn{padding:0 12px 0 10px}}
+/* The account (friends.js), in the corner: your picture and name, or the way to get one. */
+.me-btn{display:inline-flex;align-items:center;gap:9px;min-height:44px;max-width:190px;padding:0 16px 0 5px;border:1px solid #5ecfae;border-radius:999px;background:#5ecfae;color:#0f201a;font:600 14px/1 var(--sans);cursor:pointer;transition:background-color .15s,border-color .15s}
+.me-btn:hover{background:#7fe0c3;border-color:#7fe0c3}
+.me-btn[hidden]{display:none}
+.me-face{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#1f1f1d;overflow:hidden;font-size:20px;line-height:1}
+.me-face img{display:block;width:100%;height:100%;object-fit:cover}
+.me-face svg{width:20px;height:20px;fill:none;stroke:#7fe0c3;stroke-width:1.9;stroke-linecap:round}
+.me-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.me-btn.in{background:rgba(94,207,174,.14);color:var(--text)}
+.me-btn.in:hover{background:rgba(94,207,174,.26)}
+@media (max-width:1240px){.topbar:has(.me-btn:not([hidden])) .nav-links .link{display:none}}
+@media (max-width:1340px){.topbar:has(.me-btn.in) .nav-links .link{display:none}}
+@media (max-width:850px){.topbar:has(.me-btn.in) .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:940px){.topbar:has(.me-btn.in) .online-pill{display:none}}
+@media (max-width:760px){.topbar:has(.me-btn:not([hidden])) .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:700px){.me-btn{padding:0 4px}.me-btn .me-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.topbar:has(.me-btn:not([hidden])) .online-pill{display:none}}
+@media (max-width:480px){.topbar:has(.me-btn:not([hidden])) .nav{gap:8px}.topbar:has(.me-btn:not([hidden])) .menu-btn:not(.menu-close){padding:0 12px;gap:0;font-size:0}}
 /* N coins (coins.js): shows once somebody is signed in. Blue is only for the coins. */
 .coin-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border:1px solid rgba(75,149,243,.6);border-radius:999px;background:rgba(75,149,243,.1);color:var(--text);cursor:pointer;transition:border-color .15s,background .15s}
 .coin-btn:hover{border-color:#8fbdff;background:rgba(75,149,243,.2)}
