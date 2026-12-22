@@ -10,6 +10,7 @@
 
    For games:  window.Friends.invite(gameId, roomCode)   opens "invite friends" for that room
                window.Friends.on('invite' | 'message' | 'request', fn), or onInvite(fn) and so on
+               window.Friends.coins                    the player’s N coins (src/coins.js)
                window.Friends.game                     the account, the friends and the database, for a game
                                                        that keeps shared worlds (TileCity). Only paths under tc/.
    Without Firebase settings this file is not loaded at all. */
@@ -185,6 +186,7 @@ async function start() {
     ui.refresh();
   });
   await resume();
+  coinsProbe();
 }
 
 /** A device that was signed in before goes straight in, for up to 90 days since it was last used. */
@@ -199,6 +201,7 @@ async function resume() {
   } catch (e) {
     // the 90 days ran out, or the code was changed on another device
     S.status = 'out'; S.signedOut = true;
+    coinsGone();
     put(`sessions/${uid}`, null).catch(() => {});
     dropAllPics();
     ui.refresh();
@@ -242,6 +245,7 @@ function listen() {
   L(`rl/msg/${u}`, (v) => { S.rl.msg = v; });
   L(`rl/req/${u}`, (v) => { S.rl.req = v; });
   L(`look/${uid}`, (v) => { S.look = v; });
+  coinsListen();
 }
 function stopListening() {
   for (const off of subs) off();
@@ -490,6 +494,7 @@ async function signOut() {
   try { await put(`sessions/${uid}`, null); } catch (e) { /* fine */ }
   Object.assign(S, { status: 'out', me: null, links: {}, pub: {}, online: {}, hidden: {}, inbox: {}, invites: {}, rl: {}, pending: [] });
   findList = null;
+  coinsGone();
   dropAllPics(); // no friends' pictures left behind on a shared device
   ui.refresh();
 }
@@ -877,6 +882,7 @@ h3:first-child{margin-top:0}
 .fab.side .badge{position:absolute;top:-8px;left:-6px}
 .fab.side.l .badge{left:auto;right:-6px}
 .fab.low{top:auto;bottom:0;border-top:1px solid rgba(249,246,238,.22);border-bottom:0;border-radius:16px 16px 0 0;padding:8px 16px calc(6px + env(safe-area-inset-bottom))}
+.fab.away{visibility:hidden}
 .fab:hover{background:rgba(31,31,29,.96)}
 .fab .ic{width:20px;height:20px;color:var(--friend-hi)}
 @media (max-width:560px){.panel,.play .panel{width:100vw;border-left:0}.head h2{font-size:22px}}
@@ -907,6 +913,186 @@ function avaOf(o, big) {
 }
 function empty(text, button) { const d = h('div', { class: 'empty' }); d.innerHTML = WAVE; d.append(h('p', { text }), button || ''); return d; }
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/* ================================================================== N coins
+   Blue coins with an N that belong to the account. Playing any game earns one a minute; they buy extras in
+   the games. No real money, ever. Everything is checked again by src/coins-rules.js. This file is put into
+   friends.js by build.js. The things to buy are listed in coins.json.
+
+   For games:  Friends.coins.status     'loading', 'off' (no coins here), 'out' (no account on this device) or 'in'
+               Friends.coins.has(id)    is it theirs?      Friends.coins.price(id)   what it costs
+               Friends.coins.buy(id)    asks the player, then resolves to true or false
+               window 'neutral-coins'   an event each time any of this changes */
+const ITEMS = [{"id":"tilecity-premium","g":"tilecity","t":"Premium battle pass","d":"A second row of rewards, in all your cities.","p":150},{"id":"voidlings-premium","g":"voidlings","t":"Premium battle pass","d":"Double XP and 8 extra looks.","p":150},{"id":"bean-scramble-bee","g":"bean-scramble","t":"Busy Bee","d":"A skin with wings and stripes.","p":40},{"id":"bean-scramble-wizard","g":"bean-scramble","t":"Bean Wizard","d":"A skin with a tall hat and a beard.","p":60},{"id":"bean-scramble-unicorn","g":"bean-scramble","t":"Unicorn","d":"A skin with a golden horn and a rainbow mane.","p":100},{"id":"zigwave-candy","g":"zigwave","t":"Candy Rush","d":"An arrow with a candy trail.","p":30},{"id":"zigwave-nova","g":"zigwave","t":"Blue Nova","d":"An arrow with a glowing blue trail.","p":50},{"id":"zigwave-phoenix","g":"zigwave","t":"Star Phoenix","d":"An arrow with wide wings and a rainbow trail.","p":80},{"id":"pixel-dominion-sky","g":"pixel-dominion","t":"Sky blue name","d":"Your name in bright blue on the map.","p":30},{"id":"pixel-dominion-rocket","g":"pixel-dominion","t":"Rocket badge","d":"A rocket beside your name.","p":40},{"id":"pixel-dominion-gem","g":"pixel-dominion","t":"Diamond badge","d":"A diamond beside your name.","p":80}];
+const COIN_GIFT = 50, COIN_DAILY = 10, COIN_MOST = 120, MINUTE = 60000;
+const COIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2473dd" stroke="none"/><circle cx="12" cy="12" r="8.7" fill="none" stroke="#a9cfff" stroke-width="1.3"/><path d="M8.8 16V8l6.4 8V8" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// open: may this page read the coin rules' own mark? (null: not known yet)
+const C = { open: null, have: null, owned: {}, known: false };
+{ const kept = JSON.parse(store.get('pn.coins.owned') || 'null'); if (kept && typeof kept === 'object') C.owned = kept; }
+const coinItem = (id) => ITEMS.find((i) => i.id === id);
+const coinKeys = (it) => [it.p, ...(it.was || [])].map((p) => `${it.id}_${p}`); // `was`: old prices, still theirs
+const hasItem = (id) => { const it = coinItem(id); return !!it && C.open !== false && coinKeys(it).some((k) => C.owned[k]); };
+const coinBalance = () => (C.have ? C.have.b : 0);
+const coinToday = () => (C.have && C.have.d === Math.floor(now() / DAY) ? C.have.n : 0);
+function coinStatus() {
+  if (C.open === false || S.status === 'broken') return 'off';
+  if (C.open === null || S.status === 'loading') return 'loading';
+  if (S.status !== 'in') return 'out';
+  return C.have && C.known ? 'in' : 'loading';
+}
+let coinSig = '';
+function coinsChanged() {
+  const sig = JSON.stringify([coinStatus(), coinBalance(), Object.keys(C.owned)]);
+  if (sig === coinSig) return;
+  coinSig = sig;
+  for (const b of document.querySelectorAll('[data-coins-open]')) {
+    const st = coinStatus();
+    b.hidden = st !== 'in';
+    const n = b.querySelector('b');
+    if (n) n.textContent = String(coinBalance());
+    b.setAttribute('aria-label', `N coins: ${coinBalance()}`);
+  }
+  for (const e of document.querySelectorAll('[data-coins-note]')) {
+    e.hidden = !['in', 'out'].includes(coinStatus());
+    const b = e.querySelector('button');
+    if (b) b.textContent = coinStatus() === 'in' ? 'See my coins' : 'Make an account';
+  }
+  window.dispatchEvent(new CustomEvent('neutral-coins'));
+}
+async function coinsProbe() {
+  try { await get('coinsOpen'); C.open = true; } catch (e) { C.open = false; }
+  if (C.open && S.me) coinsListen();
+  ui.refresh();
+}
+function coinsListen() {
+  if (!C.open || !S.me) return;
+  const u = S.me.u;
+  subs.push(D.onValue(ref(`coins/${u}`), (s) => {
+    const v = s.val();
+    if (!v) { put(`coins/${u}`, { b: COIN_GIFT, e: COIN_GIFT, t: TS(), d: 0, n: 0 }).then(() => ui.toast(`Welcome gift: ${COIN_GIFT} N coins!`, [], 6000)).catch(() => {}); return; }
+    C.have = v; ui.refresh();
+  }, () => {}));
+  subs.push(D.onValue(ref(`owned/${u}`), (s) => { C.owned = s.val() || {}; C.known = true; store.set('pn.coins.owned', JSON.stringify(C.owned)); ui.refresh(); }, () => {}));
+}
+function coinsGone() { C.have = null; C.owned = {}; C.known = false; store.del('pn.coins.owned'); }
+
+/* ---- earning: a minute counts while the game is on screen and somebody is playing it ---- */
+let played = Math.min(+store.get('pn.coins.played') || 0, MINUTE), beat = Date.now(), touched = 0, earning = false;
+if (PAGE === 'play') {
+  for (const t of ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel']) addEventListener(t, () => { touched = Date.now(); }, { capture: true, passive: true });
+  setInterval(() => {
+    const t = Date.now(), dt = Math.min(t - beat, 6000);
+    beat = t;
+    if (document.hidden || t - touched > 90000 || coinStatus() !== 'in' || !S.connected || coinToday() >= COIN_MOST) return;
+    played = Math.min(played + dt, MINUTE);
+    store.set('pn.coins.played', String(played));
+    if (played >= MINUTE) earnCoin();
+  }, 3000);
+}
+async function earnCoin() {
+  const h = C.have, u = S.me.u, d = Math.floor(now() / DAY), first = d > h.d, plus = first ? 1 + COIN_DAILY : 1;
+  if (earning || now() - h.t < 56000) return;
+  earning = true;
+  try {
+    await put(`coins/${u}`, { b: h.b + plus, e: h.e + plus, t: TS(), d, n: first ? 1 : h.n + 1, ...(h.x ? { x: h.x } : {}) });
+    played = 0; store.set('pn.coins.played', '0');
+    ui.coinPop(plus);
+  } catch (e) { played = MINUTE - 9000; /* another tab was first, or the line dropped: soon again */ }
+  earning = false;
+}
+/** Pays for a thing and puts it on the account in one go, or does neither. */
+async function buyItem(id) {
+  const it = coinItem(id), u = S.me && S.me.u;
+  if (!it || !u || hasItem(id)) return hasItem(id);
+  const k = `${id}_${it.p}`;
+  for (let i = 0; i < 2; i++) {
+    const h = await get(`coins/${u}`);
+    if (!h || h.b < it.p) return false;
+    try {
+      await upd({ [`coins/${u}`]: { ...h, b: h.b - it.p, x: k }, [`owned/${u}/${k}`]: TS() });
+      C.have = { ...h, b: h.b - it.p, x: k }; C.owned = { ...C.owned, [k]: now() };
+      ui.refresh();
+      return true;
+    } catch (e) { /* a coin came in at the same moment: once more */ }
+  }
+  return false;
+}
+let asking = null; // the game waiting for a yes or a no
+const answer = (yes) => { const f = asking; asking = null; if (f) f(yes); };
+const coinsApi = Object.freeze({
+  get status() { return coinStatus(); },
+  get balance() { return coinBalance(); },
+  has: hasItem,
+  price: (id) => (coinItem(id) || { p: 0 }).p,
+  open: () => ui.open('coins'),
+  buy(id) {
+    if (hasItem(id)) return Promise.resolve(true);
+    if (!coinItem(id) || coinStatus() === 'off') return Promise.resolve(false);
+    if (coinStatus() !== 'in') { ui.open(); return Promise.resolve(false); }
+    answer(false);
+    return new Promise((r) => { asking = r; ui.open('buy', { id }); });
+  },
+});
+
+/* ---- the screens ---- */
+const COIN_CSS = `
+.nc{display:inline-flex;width:22px;height:22px;flex:none}.nc svg{width:100%;height:100%}
+.purse{display:flex;align-items:center;gap:16px}.purse .nc{width:64px;height:64px}
+.purse b{display:block;font-size:40px;line-height:1.05;font-variant-numeric:tabular-nums}
+.meter{height:10px;margin:14px 0 6px;border-radius:5px;background:rgba(249,246,238,.12);overflow:hidden}.meter i{display:block;height:100%;border-radius:5px;background:#4b95f3}
+.b.coin{background:#2473dd;border-color:#2473dd;color:#fff}.b.coin:hover{background:#3984ea;border-color:#3984ea}.b.coin .nc{width:20px;height:20px}
+.b.coin[disabled]{opacity:.5;cursor:not-allowed}
+.yours{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--friend-hi);font-weight:700}
+.row .sub.wrap{white-space:normal;display:block}
+.sum{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin-top:16px;font-size:17px}.sum b{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;font-variant-numeric:tabular-nums}
+.pop{position:fixed;z-index:4;display:flex;align-items:center;gap:5px;padding:5px 11px 5px 7px;border-radius:20px;background:#1d1f24;color:#fff;font-weight:800;font-size:16px;pointer-events:none;animation:coinup 2.4s ease-out forwards}
+@keyframes coinup{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+`;
+const nc = () => { const s = h('span', { class: 'nc', 'aria-hidden': 'true' }); s.innerHTML = COIN_SVG; return s; };
+const coinB = (text, onclick, extra) => h('button', { type: 'button', class: 'b coin', onclick, ...(extra || {}) }, nc(), text);
+/** The coin screens; `k` is what the panel lends them. */
+const coinViews = (k) => ({
+  coins: () => {
+    let box;
+    const draw = () => {
+      const n = coinToday(), left = COIN_MOST - n;
+      const row = (it) => h('div', { class: 'row' }, h('div', { class: 'who' }, h('span', { class: 'name', text: it.t }), h('span', { class: 'sub wrap', text: it.d })),
+        h('div', { class: 'acts' }, hasItem(it.id) ? h('span', { class: 'yours' }, icon('check'), 'Yours') : coinB(String(it.p), () => k.go('buy', { id: it.id, back: true }), { 'aria-label': `Get ${it.t} for ${it.p} N coins` })));
+      const games = [...new Set(ITEMS.map((i) => i.g))].sort((a, b) => (b === GAME) - (a === GAME));
+      box.replaceChildren(
+        h('div', { class: 'card' }, h('div', { class: 'purse' }, nc(), h('div', {}, h('b', { text: String(coinBalance()) }), 'N coins')),
+          h('div', { class: 'meter', role: 'img', 'aria-label': `${n} of ${COIN_MOST} coins today` }, h('i', { style: `width:${Math.round((n / COIN_MOST) * 100)}%` })),
+          h('p', { class: 'small', style: 'margin:0', text: left > 0 ? `Today: ${n} of ${COIN_MOST}. You get 1 coin for each minute you play, in any game. The first minute of a day gives ${COIN_DAILY} more.` : `You have all ${COIN_MOST} coins for today. New ones tomorrow!` })),
+        ...games.flatMap((g) => [h('h3', { text: titleOf(g) }), ...ITEMS.filter((i) => i.g === g).map(row)]),
+        h('p', { class: 'small', style: 'margin-top:18px', text: 'N coins are only earned by playing. They never cost real money.' }));
+    };
+    return { title: 'N coins', tab: 'coins', build(b) { box = h('div'); b.append(box); draw(); }, refresh: draw };
+  },
+  buy: (p) => {
+    const it = coinItem(p.id), have = coinBalance(), short = it.p - have;
+    const done = () => { if (p.back) k.go('coins'); else k.close(); };
+    return {
+      title: short > 0 ? 'Not enough coins yet' : 'Get this?', back: p.back ? ['coins'] : null,
+      build(b, f) {
+        const line = (label, n) => [h('span', { text: label }), h('b', {}, nc(), String(n))], err = h('p', { class: 'err', role: 'alert' });
+        b.append(h('div', { class: 'card' }, h('span', { class: 'small', text: titleOf(it.g) }), h('p', { style: 'font-size:22px;font-weight:700;margin:2px 0 4px', text: it.t }), h('p', { class: 'small', style: 'margin:0', text: it.d }),
+          h('div', { class: 'sum' }, ...line('You have', have), ...line('It costs', it.p), ...(short > 0 ? line('You need', short) : line('Left after', have - it.p)))), err);
+        if (short > 0) { b.append(h('p', { class: 'lede', style: 'margin-top:16px', text: 'Play any game to earn more: 1 coin a minute.' })); f.append(h('div', { class: 'right' }, btn('OK', 'primary', done))); return; }
+        const yes = coinB(`Get it for ${it.p}`, async () => {
+          yes.disabled = true;
+          let ok = false;
+          try { ok = await buyItem(it.id); } catch (e) { /* the line dropped */ }
+          if (!ok) { yes.disabled = false; err.textContent = 'That didn’t work. Your coins are still yours. Try again.'; return; }
+          answer(true);
+          k.toast(`${it.t} is yours!`, [], 4000);
+          done();
+        });
+        f.append(btn('Not now', 'quiet', done), h('div', { class: 'right' }, yes));
+      },
+    };
+  },
+});
+
 
 const ui = (() => {
   let host, root, shell, panel, scrim, titleEl, backBtn, tabsEl, body, foot, toasts, fab, view = null, cur = null, opener = null;
@@ -979,7 +1165,7 @@ const ui = (() => {
   function mount() {
     host = h('div', { id: 'pn-friends' });
     root = host.attachShadow({ mode: 'open' });
-    root.append(h('style', { text: CSS }));
+    root.append(h('style', { text: CSS + COIN_CSS }));
     shell = h('div', { class: 'fx' + (PAGE === 'play' ? ' play' : '') });
     scrim = h('div', { class: 'scrim', hidden: true, onclick: close });
     titleEl = h('h2', { id: 'fx-title', tabindex: '-1' });
@@ -1005,6 +1191,8 @@ const ui = (() => {
     root.addEventListener('keydown', onKey);
     document.body.append(host);
     for (const b of topButtons()) { b.hidden = false; b.addEventListener('click', () => open()); }
+    for (const b of document.querySelectorAll('[data-coins-open]')) b.addEventListener('click', () => open('coins'));
+    for (const b of document.querySelectorAll('[data-coins-note] button')) b.addEventListener('click', () => (coinStatus() === 'in' ? open('coins') : open()));
     window.Friends = Object.freeze({
       // Friends.invite(gameId, roomCode): with no room code, the room this page is in, if it can tell.
       invite: (gameId, roomCode) => { const g = gameId || GAME; open('invite', { g, r: roomCode || (g === GAME ? roomNow(g) : '') }); },
@@ -1017,6 +1205,7 @@ const ui = (() => {
       onRequest: (fn) => on('request', fn),
       get me() { return S.me ? { name: S.me.name, avatar: AVATARS[S.me.avatar][1] } : null; },
       game: gameApi,
+      coins: coinsApi,
     });
     document.dispatchEvent(new CustomEvent('friends:ready'));
   }
@@ -1036,7 +1225,7 @@ const ui = (() => {
     if (!host) return;
     opener = document.activeElement;
     if (panel.hidden) {
-      panel.hidden = false;
+      panel.hidden = false; if (fab) fab.classList.add('away');
       scrim.hidden = PAGE === 'play';
       wasOverflow = document.documentElement.style.overflow;
       if (PAGE !== 'play' && innerWidth <= 560) document.documentElement.style.overflow = 'hidden';
@@ -1047,7 +1236,8 @@ const ui = (() => {
   }
   function close() {
     if (panel.hidden) return;
-    panel.hidden = true; scrim.hidden = true;
+    panel.hidden = true; if (fab) fab.classList.remove('away'); scrim.hidden = true;
+    answer(false);
     stopThread();
     document.documentElement.style.overflow = wasOverflow;
     for (const b of topButtons()) b.setAttribute('aria-expanded', 'false');
@@ -1071,6 +1261,8 @@ const ui = (() => {
     if (S.status === 'in' && ['welcome', 'login', 'signup', 'recover', 'loading', 'broken'].includes(v)) v = firstView();
     if (S.status !== 'in' && !['welcome', 'login', 'signup', 'recover', 'recovered', 'loading', 'broken', 'made'].includes(v)) v = S.status === 'out' ? 'welcome' : S.status;
     if (v !== 'thread') stopThread();
+    if (v !== 'buy') answer(false);
+    if (v === 'coins' && coinStatus() !== 'in') v = 'friends';
     view = v;
     cur = VIEWS[v](p);
     titleEl.textContent = cur.title;
@@ -1092,12 +1284,14 @@ const ui = (() => {
     const list = [];
     if (PAGE === 'play' && GAME) list.push(['invite', 'Invite', 'invite', 0]);
     list.push(['friends', 'Friends', 'friends', linked('got').length], ['chats', 'Chats', 'chat', unreadTotal()], ['me', 'Me', 'me', 0]);
+    if (coinStatus() === 'in') list.push(['coins', 'Coins', '', 0]);
     tabsEl.replaceChildren(...list.map(([v, label, ic, n]) => h('button', {
       type: 'button', class: 'tab', role: 'tab', 'aria-selected': String(cur.tab === v), onclick: () => go(v),
-    }, icon(ic), label, n ? h('span', { class: 'badge dot', 'aria-label': `${n} new` }, String(n)) : null)));
+    }, ic ? icon(ic) : nc(), label, n ? h('span', { class: 'badge dot', 'aria-label': `${n} new` }, String(n)) : null)));
   }
 
   function refresh() {
+    coinsChanged();
     emit('change'); // the account, the friends or who is online: for games
     if (rerender) return;
     rerender = requestAnimationFrame(() => {
@@ -1146,6 +1340,16 @@ const ui = (() => {
     setTimeout(() => { if (card.isConnected && acts.childNodes.length > 1) ranOut(); }, Math.max(0, inv.t + life(inv) - now()));
   }
 
+  /** A coin earned: a small sign by the Friends tab, out of the way of the game. */
+  function coinPop(n) {
+    if (!fab) return;
+    const r = fab.getBoundingClientRect(), p = h('div', { class: 'pop', role: 'status' }, nc(), `+${n}`);
+    p.style.left = Math.min(Math.max(r.left + r.width / 2, 44), innerWidth - 44) + 'px';
+    p.style.top = (r.top > innerHeight - 90 ? r.top - 44 : r.bottom + 8) + 'px';
+    shell.append(p);
+    setTimeout(() => p.remove(), 2400);
+  }
+
   function stopThread() { if (threadOff) { threadOff(); threadOff = null; } threadWith = ''; }
 
   /* ---- the screens ---- */
@@ -1167,6 +1371,7 @@ const ui = (() => {
   const tabsFor = (tab) => ({ tab });
 
   const VIEWS = {
+    ...coinViews({ go: (...a) => go(...a), close: () => close(), toast: (...a) => toast(...a) }),
     loading: () => ({
       title: 'Friends',
       build(b, f) { b.append(h('div', { class: 'spin', role: 'img', 'aria-label': 'Loading' }), h('p', { class: 'lede', style: 'text-align:center', text: 'Getting your friends ready…' })); f.append(h('div', { class: 'right' }, btn('Close', 'quiet', close))); },
@@ -1184,6 +1389,7 @@ const ui = (() => {
         b.append(d,
           h('p', { class: 'lede', text: 'Make an account to add friends, chat with them and invite them into games.' }),
           h('p', { class: 'lede', text: 'You only need a name. No email, no password.' }));
+        if (C.open) b.append(h('p', { class: 'lede', style: 'display:flex;gap:10px;align-items:center' }, nc(), h('span', { text: 'With an account you also earn N coins when you play, for extras in the games.' })));
         f.append(btn('I have an account', 'quiet', () => go('login')), h('div', { class: 'right' }, btn('Make an account', 'primary', () => go('signup'))));
       },
     }),
@@ -1753,7 +1959,7 @@ const ui = (() => {
     },
   };
 
-  return { mount, open, close, refresh, toast, notice, inviteCard, openThread: () => (panel && !panel.hidden && view === 'thread' ? threadWith : '') };
+  return { mount, open, close, refresh, coinPop, toast, notice, inviteCard, openThread: () => (panel && !panel.hidden && view === 'thread' ? threadWith : '') };
 })();
 
 start();

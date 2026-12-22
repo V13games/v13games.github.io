@@ -63,6 +63,13 @@ img{max-width:100%}
 .friends-btn svg{width:20px;height:20px;fill:none;stroke:#7fe0c3;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .friends-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:2px;padding:0 6px;border-radius:10px;background:#5ecfae;color:#0f201a;font:800 12px/1 var(--sans);letter-spacing:0}
 @media (max-width:420px){.friends-btn{padding:0 12px 0 10px}}
+/* N coins (coins.js): shows once somebody is signed in. Blue is only for the coins. */
+.coin-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border:1px solid rgba(75,149,243,.6);border-radius:999px;background:rgba(75,149,243,.1);color:var(--text);cursor:pointer;transition:border-color .15s,background .15s}
+.coin-btn:hover{border-color:#8fbdff;background:rgba(75,149,243,.2)}
+.coin-btn[hidden]{display:none}
+.coin-btn svg{width:26px;height:26px}
+.coin-btn b{font:700 15px/1 var(--sans);font-variant-numeric:tabular-nums}
+@media (max-width:560px){.topbar:has(.coin-btn:not([hidden])) .online-pill{display:none}.coin-btn{padding:0 10px 0 6px}}
 /* With the Friends button there is no room for the name on a phone; the logo still leads home. */
 @media (max-width:480px){.topbar:has(.friends-btn:not([hidden])) .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .menu-btn i::before,.menu-btn i::after{content:"";display:block;height:1.5px;background:currentColor}

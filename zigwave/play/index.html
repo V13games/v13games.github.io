@@ -528,8 +528,18 @@ const SKINS = [
     unlock: { type: 'level', id: 'crimson', text: 'Beat Crimson Descent' } },
   { id: 'prism', name: 'Prism Comet', style: 'rainbow', styleName: 'Rainbow trail', primary: '#ffffff', secondary: '#7df9ff', trail: '#ffffff', glow: '#b8f4ff', edge: '#ff7be5',
     body: [[17, 0], [5, -9], [-9, -6], [-13, 0], [-9, 6], [5, 9]], fin: [[-5, -6], [-20, -14], [-12, -3]], eye: { kind: 'star', x: 3, r: 4.4 },
-    unlock: { type: 'stars', n: 7, text: 'Collect 7 stars' } }
+    unlock: { type: 'stars', n: 7, text: 'Collect 7 stars' } },
+  // Bought with the website's N coins; not shown anywhere else.
+  { id: 'nova', name: 'Blue Nova', style: 'ember', styleName: 'Nova trail', primary: '#4aa3ff', secondary: '#7ff0ff', trail: '#4aa3ff', glow: '#2f8dff', edge: '#ffffff',
+    body: [[20, 0], [4, -4], [-2, -13], [-7, -5], [-16, 0], [-7, 5], [-2, 13], [4, 4]], fin: [[-3, -11], [-13, -17], [-9, -6]], eye: { kind: 'star', x: 2, r: 4.6 }, coin: 'zigwave-nova' },
+  { id: 'candy', name: 'Candy Rush', style: 'dashed', styleName: 'Candy trail', primary: '#ff5d8f', secondary: '#ffffff', trail: '#ff9dbd', glow: '#ff5d8f', edge: '#ffffff',
+    body: [[17, 0], [10, -8], [0, -10], [-10, -7], [-14, 0], [-10, 7], [0, 10], [10, 8]], fin: [[-10, -5], [-22, -13], [-18, 0]], eye: { kind: 'round', x: 5, r: 3.6 }, coin: 'zigwave-candy' },
+  { id: 'phoenix', name: 'Star Phoenix', style: 'rainbow', styleName: 'Rainbow trail', primary: '#ffe45c', secondary: '#ff3d7f', trail: '#ffe45c', glow: '#ffb03a', edge: '#fffbe0',
+    body: [[21, 0], [6, -4], [0, -17], [-6, -6], [-18, -11], [-10, 0], [-18, 11], [-6, 6], [0, 17], [6, 4]], fin: [[-2, -14], [-15, -21], [-9, -8]], eye: { kind: 'visor', x: 4, w: 7, h: 2.6 }, coin: 'zigwave-phoenix' }
 ];
+const Coins = () => (window.Friends && window.Friends.coins) || null;
+const coinOwned = (s) => { const c = Coins(); return !!c && c.has(s.coin); };
+const coinShown = (s) => { const c = Coins(); return coinOwned(s) || (!!c && (c.status === 'in' || c.status === 'out')); };
 const skinById = (id) => SKINS.find((s) => s.id === id) || SKINS[0];
 
 /* ==========================================================================
@@ -542,7 +552,7 @@ const Store = {
     const d = this.defaults();
     if (!o || typeof o !== 'object' || o.v !== 1) return d;
     if (Array.isArray(o.unlocked)) d.unlocked = Array.from(new Set(['classic'].concat(o.unlocked.filter((id) => SKINS.some((s) => s.id === id)))));
-    if (d.unlocked.includes(o.skin)) d.skin = o.skin;
+    if (d.unlocked.includes(o.skin) || SKINS.some((s) => s.id === o.skin && s.coin)) d.skin = o.skin;
     if (Number.isInteger(o.level) && o.level >= 0 && o.level < LEVELS.length) d.level = o.level;
     d.muted = !!o.muted;
     if (Number.isFinite(o.totalAttempts) && o.totalAttempts > 0) d.totalAttempts = Math.floor(o.totalAttempts);
@@ -567,6 +577,7 @@ const Store = {
 };
 
 function skinUnlocked(skin) {
+  if (skin.coin) return coinOwned(skin);
   const u = skin.unlock;
   if (!u) return true;
   if (u.type === 'level') return Store.level(u.id).done;
@@ -1060,15 +1071,16 @@ function renderSkinCards() {
   checkUnlocks();
   const host = $('skinCards');
   host.textContent = ''; UI.previews = [];
-  SKINS.forEach((skin) => {
-    const open = Store.data.unlocked.includes(skin.id), active = Store.data.skin === skin.id, b = document.createElement('button');
+  SKINS.filter((s) => !s.coin || coinShown(s)).forEach((skin) => {
+    const open = skin.coin ? coinOwned(skin) : Store.data.unlocked.includes(skin.id), active = Store.data.skin === skin.id, b = document.createElement('button');
     b.className = 'card skin' + (open ? '' : ' locked') + (active ? ' on sel' : '');
     b.setAttribute('data-nav', ''); b.style.setProperty('--cc', skin.glow);
     b.innerHTML = '<canvas></canvas><div class="name"></div><div class="req"></div>';
     b.querySelector('.name').textContent = skin.name;
-    b.querySelector('.req').textContent = active ? 'Equipped · ' + skin.styleName : open ? skin.styleName : 'LOCKED · ' + skin.unlock.text;
+    b.querySelector('.req').textContent = active ? 'Equipped · ' + skin.styleName : open ? skin.styleName : skin.coin ? Coins().price(skin.coin) + ' N COINS' : 'LOCKED · ' + skin.unlock.text;
     b.addEventListener('click', () => {
-      if (!Store.data.unlocked.includes(skin.id)) { Sound.deny(); b.classList.remove('deny'); void b.offsetWidth; b.classList.add('deny'); return; }
+      if (!open && skin.coin) { Sound.tap(); Coins().buy(skin.coin).then((ok) => { if (ok) { Sound.unlock(); Store.data.skin = skin.id; Store.save(); renderSkinCards(); } }); return; }
+      if (!open) { Sound.deny(); b.classList.remove('deny'); void b.offsetWidth; b.classList.add('deny'); return; }
       Sound.tap(); Store.data.skin = skin.id; Store.save(); renderSkinCards();
       const again = $('skinCards').querySelector('.on'); if (again) again.focus();
     });
@@ -1077,6 +1089,13 @@ function renderSkinCards() {
     UI.previews.push({ cv: b.querySelector('canvas'), skin, dim: !open });
   });
 }
+
+// Coins, or what they bought, changed: a skin that is no longer theirs is taken off.
+window.addEventListener('neutral-coins', () => {
+  const on = skinById(Store.data.skin), c = Coins();
+  if (on.coin && c && (c.status === 'in' || c.status === 'out') && !coinOwned(on)) { Store.data.skin = 'classic'; Store.save(); }
+  if ($('s-skins').classList.contains('on') || $('s-skins').offsetParent !== null) renderSkinCards();
+});
 
 function wireHover(el) { el.addEventListener('mouseenter', () => Sound.hover()); }
 
@@ -1172,7 +1191,7 @@ function recordProgress(done) {
 function checkUnlocks() {
   const fresh = [];
   for (const s of SKINS) {
-    if (!Store.data.unlocked.includes(s.id) && skinUnlocked(s)) { Store.data.unlocked.push(s.id); fresh.push(s); }
+    if (!s.coin && !Store.data.unlocked.includes(s.id) && skinUnlocked(s)) { Store.data.unlocked.push(s.id); fresh.push(s); }
   }
   if (fresh.length) {
     Store.save(); Sound.unlock();

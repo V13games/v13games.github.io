@@ -2147,7 +2147,13 @@ const SKINS = [
   { id: 'prism', name: 'Prism', swatch: 'conic-gradient(#ff4f8b,#ffc531,#2ecc71,#22c1d6,#8e6bff,#ff4f8b)', rar: 'Mythic', req: { type: 'crowns', n: 50 } },
   { id: 'crystal', name: 'Crystal King', swatch: '#c77dff', rar: 'Mythic', req: { type: 'streak', n: 5 } },
   { id: 'void', name: 'The Void', swatch: '#000', rar: 'Legendary', req: { type: 'all', list: [{ type: 'crowns', n: 100 }, { type: 'streak', n: 7 }] } },
+  // Bought with the website's N coins; not shown anywhere else.
+  { id: 'bee', name: 'Busy Bee', swatch: 'repeating-linear-gradient(0deg,#ffd21f 0 6px,#2b2320 6px 12px)', rar: 'Rare', req: { type: 'coins', id: 'bean-scramble-bee' } },
+  { id: 'wizard', name: 'Bean Wizard', swatch: '#5b3fd6', rar: 'Epic', req: { type: 'coins', id: 'bean-scramble-wizard' } },
+  { id: 'unicorn', name: 'Unicorn', swatch: 'linear-gradient(135deg,#ff9ad5,#fff 45%,#9ad7ff)', rar: 'Mythic', req: { type: 'coins', id: 'bean-scramble-unicorn' } },
 ];
+const Coins = () => (window.Friends && window.Friends.coins) || null;
+const coinsOn = () => { const c = Coins(); return !!c && (c.status === 'in' || c.status === 'out'); };
 const skinById = id => SKINS.find(s => s.id === id) || SKINS[0];
 const raceMaps = () => LEVELS.filter(l => !l.finish.crown);
 function reqText(r) {
@@ -2158,6 +2164,7 @@ function reqText(r) {
     case 'shows': return `Play ${r.n} shows`;
     case 'crowns': return `Win ${r.n} crown${s(r.n)}`;
     case 'streak': return `Win ${r.n} crowns in a row`;
+    case 'coins': return Coins() ? `${Coins().price(r.id)} N coins` : 'N coins';
     case 'maps': return `Qualify on all ${raceMaps().length} race maps`;
     case 'all': return r.list.map(reqText).join(' and ');
   }
@@ -2169,6 +2176,7 @@ function reqMet(r, d) {
     case 'shows': return d.shows >= r.n;
     case 'crowns': return d.crowns >= r.n;
     case 'streak': return d.bestStreak >= r.n;
+    case 'coins': return !!Coins() && Coins().has(r.id);
     case 'maps': return raceMaps().every(l => d.maps.includes(l.id));
     case 'all': return r.list.every(x => reqMet(x, d));
   }
@@ -2220,6 +2228,14 @@ const Store = (() => {
         if (data.everything || reqMet(s.req, data)) { data.unlocked.push(s.id); fresh.push(s); }
       }
       return fresh;
+    },
+    /* skins bought with N coins follow the account: gone when somebody else plays on this device */
+    syncCoins() {
+      if (coinsOn() && !data.everything) {
+        const gone = SKINS.filter(s => s.req && s.req.type === 'coins' && data.unlocked.includes(s.id) && !reqMet(s.req, data)).map(s => s.id);
+        if (gone.length) { data.unlocked = data.unlocked.filter(id => !gone.includes(id)); if (gone.includes(data.skin)) data.skin = 'classic'; }
+      }
+      this.unlockNew(); this.save();
     },
     /* the secret code: every skin, now and later. Stats stay real. */
     unlockEverything() { data.everything = true; const fresh = this.unlockNew(); this.save(); return fresh; },
@@ -2576,6 +2592,38 @@ const SKIN_BUILD = {
       const c = mesh(GEO.cone, gem, 0.13, h, 0.13); c.position.set(x, 0.9 + h * 0.34, z); c.rotation.z = r; b.acc.add(c);
     }
     for (const s of [-1, 1]) { const c = mesh(GEO.cone, gem, 0.1, 0.42, 0.1); c.position.set(s * 0.54, 0.2, 0); c.rotation.z = -s * 1.1; b.acc.add(c); }
+  },
+  bee(b) {
+    b.setColors(0xffd21f, 0x2b2320);
+    const dark = toon(0x2b2320), wing = skinMat('beeWing', () => new THREE.MeshToonMaterial({ color: 0xdff4ff, gradientMap, transparent: true, opacity: 0.75 }));
+    for (const y of [0.04, -0.22, -0.48]) { const r = mesh(GEO.torus, dark, 0.5, 0.5, 0.62); r.rotation.x = Math.PI / 2; r.position.y = y; b.acc.add(r); }
+    for (const s of [-1, 1]) {
+      const w = mesh(GEO.sphere, wing, 0.34, 0.5, 0.05); w.position.set(s * 0.42, 0.3, -0.5); w.rotation.set(0.25, s * 0.5, -s * 0.75); b.acc.add(w);
+      const a = mesh(GEO.cyl8, dark, 0.03, 0.34, 0.03); a.position.set(s * 0.16, 1.06, 0.12); a.rotation.z = -s * 0.35; b.acc.add(a);
+      const d = mesh(GEO.sphereLo, dark, 0.08); d.position.set(s * 0.23, 1.23, 0.12); b.acc.add(d);
+    }
+    const sting = mesh(GEO.cone, dark, 0.1, 0.34, 0.1); sting.position.set(0, -0.5, -0.62); sting.rotation.x = -1.9; b.acc.add(sting);
+  },
+  wizard(b) {
+    b.setColors(0x5b3fd6, 0x4630ad);
+    const felt = toon(0x4630ad), gold = toon(0xffd23f, { emissive: 0x9a6a00 }), white = toon(0xffffff);
+    const brim = mesh(GEO.cyl8, felt, 0.74, 0.07, 0.74); brim.position.y = 0.8; b.acc.add(brim);
+    const hat = mesh(GEO.cone, felt, 0.46, 1.1, 0.46); hat.position.set(0, 1.32, -0.06); hat.rotation.x = -0.16; b.acc.add(hat);
+    const band = mesh(GEO.torus, gold, 0.46, 0.46, 0.6); band.rotation.x = Math.PI / 2; band.position.y = 0.88; b.acc.add(band);
+    const beard = mesh(GEO.sphere, white, 0.3, 0.42, 0.14); beard.position.set(0, -0.14, 0.45); b.acc.add(beard);
+    for (const s of [-1, 1]) { const m = mesh(GEO.sphereLo, white, 0.2, 0.08, 0.08); m.position.set(s * 0.15, 0.14, 0.5); m.rotation.z = -s * 0.3; b.acc.add(m); }
+    for (const [x, y, z] of [[0.16, 1.14, 0.29], [-0.14, 1.36, 0.18], [0.36, -0.3, 0.33], [-0.38, -0.44, 0.28]]) { const s = mesh(GEO.sphereLo, gold, 0.055); s.position.set(x, y, z); b.acc.add(s); }
+  },
+  unicorn(b) {
+    b.setColors(0xffffff, 0xffd6ec); b.setPupil(toon(0x7a3bd0));
+    const gold = toon(0xffd23f, { emissive: 0xa87400 }), hues = [0xff7ab8, 0xffb35c, 0xffe45c, 0x7be0a0, 0x6fc3ff, 0xb08bff];
+    const horn = mesh(GEO.cone, gold, 0.11, 0.66, 0.11); horn.position.set(0, 1.12, 0.26); horn.rotation.x = 0.42; b.acc.add(horn);
+    hues.forEach((c, i) => { const m = mesh(GEO.sphereLo, toon(c), 0.16, 0.2, 0.2); m.position.set(i % 2 ? 0.07 : -0.07, 0.96 - i * 0.24, -0.24 - Math.sin((i + 1) / 7 * Math.PI) * 0.3); b.acc.add(m); });
+    for (const s of [-1, 1]) {
+      const e = mesh(GEO.cone, toon(0xffffff), 0.12, 0.3, 0.08); e.position.set(s * 0.3, 0.98, 0.04); e.rotation.z = -s * 0.35; b.acc.add(e);
+      const k = mesh(GEO.sphereLo, toon(0xff9ad5), 0.09, 0.06, 0.04); k.position.set(s * 0.32, 0.18, 0.4); b.acc.add(k);
+    }
+    for (let i = 0; i < 3; i++) { const m = mesh(GEO.sphereLo, toon(hues[i * 2]), 0.1, 0.34, 0.1); m.position.set((i - 1) * 0.12, -0.62, -0.62); m.rotation.x = 0.7; b.acc.add(m); }
   },
   /* The Void: pure black, two glowing purple eyes, nothing else. */
   void(b) {
@@ -3161,9 +3209,9 @@ const UI = {
   locker() {
     const d = Store.data;
     $('#locker-stats').textContent = `Qualified ${d.quals} · Crowns ${d.crowns} · Best streak ${d.bestStreak}`;
-    $('#locker-list').innerHTML = SKINS.map(s => {
+    $('#locker-list').innerHTML = SKINS.filter(s => d.unlocked.includes(s.id) || !s.req || s.req.type !== 'coins' || coinsOn()).map(s => {
       const open = d.unlocked.includes(s.id), rar = s.rar ? `<span class="rar ${s.rar}">${s.rar}</span>` : '';
-      const note = d.skin === s.id ? 'Equipped' : open ? 'Unlocked' : '🔒 ' + esc(reqText(s.req)) + ' (' + esc(reqProgress(s.req, d)) + ')';
+      const note = d.skin === s.id ? 'Equipped' : open ? 'Unlocked' : s.req.type === 'coins' ? '🔵 ' + esc(reqText(s.req)) : '🔒 ' + esc(reqText(s.req)) + ' (' + esc(reqProgress(s.req, d)) + ')';
       return `<button class="card skin ${d.skin === s.id ? 'sel' : ''} ${open ? '' : 'locked'}" data-skin="${s.id}"><span class="swatch" style="background:${s.swatch}"></span><span style="flex:1;min-width:0"><span style="font-weight:900">${esc(s.name)}</span> ${rar}<span class="muted" style="display:block;font-size:12px">${note}</span></span></button>`;
     }).join('');
   },
@@ -3200,6 +3248,7 @@ $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prevent
 $('#code').addEventListener('input', () => { $('#code-err').textContent = ''; });
 $('#pname').value = Store.data.name;
 $('#pname').addEventListener('input', e => { Store.data.name = cleanName(e.target.value); Store.save(); });
+window.addEventListener('neutral-coins', () => { Store.syncCoins(); if ($('#locker-list').offsetParent) UI.locker(); });
 // Settings > Have a code?
 const secretMsg = (text, good) => { const m = $('#secret-msg'); m.textContent = text; m.classList.toggle('good', !!good); };
 if (Store.data.everything) secretMsg('Everything is unlocked on this device.', true);
@@ -3516,6 +3565,8 @@ const Game = {
       else if (Net.role === 'host' && Net.players[0]) { Net.players[0].skin = id; Net.broadcast({ t: 'lobby', players: Net.players, code: Net.code }); }
     }
     UI.locker(); Stage.setBeans([{ skin: id }], 'solo'); Stage.beans[0].yaw = 0.2;
+    const need = skinById(id).req;
+    if (!Store.data.unlocked.includes(id) && need.type === 'coins') { Coins().buy(need.id).then(ok => { if (ok) { Store.syncCoins(); this.pickSkin(id); } }); return; }
     if (!Store.data.unlocked.includes(id)) $('#locker-stats').textContent = `Preview only. ${reqText(skinById(id).req)} to unlock.`;
   },
   buildViews() {
