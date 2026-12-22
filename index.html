@@ -38,6 +38,22 @@
 .hero-actions .btn{min-height:54px;padding:14px 28px}
 .hero-note{margin:22px 0 0;color:var(--muted)}
 .hero-eyebrow .badge{font-size:12.5px;padding:5px 14px}
+/* Two new hits: each has its own half of the top, one above the other on narrow screens */
+.hero.duo{display:block;min-height:0;overflow:visible}
+.hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hit-half{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(440px,68svh,720px);padding:clamp(56px,7vw,96px) clamp(20px,3.4vw,56px) clamp(34px,4vw,56px)}
+.hit-half:first-child{padding-left:max(var(--gutter),env(safe-area-inset-left,0px),calc((100vw - 1440px)/2 + var(--gutter)))}
+.hit-half:last-child{padding-right:max(var(--gutter),env(safe-area-inset-right,0px),calc((100vw - 1440px)/2 + var(--gutter)))}
+.hit-half h2{margin:16px 0 0;font:200 clamp(44px,5.6vw,92px)/1 var(--serif);letter-spacing:-.015em}
+.hit-half h2 a{color:inherit;text-decoration:none}
+.hit-half h2 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.12em}
+.hit-half .hero-lede{margin-top:18px;color:var(--text)}
+.hit-half .hero-actions{margin-top:26px}
+.hit-half .hero-pic::after{background:linear-gradient(180deg,rgba(31,31,29,.1) 0%,rgba(31,31,29,.25) 35%,rgba(31,31,29,.8) 78%,var(--bg) 100%)}
+.duo .hero-in{padding-block:22px 0}
+.duo-all{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.duo-all .hero-note{margin:0}
+.duo .fav{margin-top:22px}
 /* Players' favourite (stats.js): one game picked by the players, under the buttons */
 .fav{display:flex;align-items:center;gap:14px;width:min(100%,540px);margin-top:34px;padding:10px 12px 10px 10px;border:1px solid var(--line-2);border-radius:calc(var(--radius) + 6px);background:rgba(31,31,29,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:fav-in .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes fav-in{from{opacity:0;transform:translateY(10px)}}
@@ -89,6 +105,7 @@
 @media (max-width:820px){.steps3{grid-template-columns:minmax(0,1fr)}.hero-pic::after{background:linear-gradient(180deg,rgba(31,31,29,.55) 0%,rgba(31,31,29,.45) 50%,rgba(31,31,29,.8) 85%,var(--bg) 100%)}}
 @media (max-width:520px){.hero-actions .btn{flex:1 1 100%}.rank-row{grid-template-columns:40px minmax(0,1fr) 84px}.rank-row img{width:84px;height:47px}
   .fav{flex-wrap:wrap;padding:10px}.fav-link{gap:12px}.fav-link img{width:104px;height:58px}.fav-text b{font-size:18px}.fav .fav-play{flex:1 1 100%}}
+@media (max-width:760px){.hits{grid-template-columns:minmax(0,1fr)}.hit-half{min-height:min(430px,70svh);padding:72px max(var(--gutter),env(safe-area-inset-right,0px)) 30px max(var(--gutter),env(safe-area-inset-left,0px))}}
 @media (prefers-reduced-motion:reduce){.hero-pic img,.fav{animation:none}}
 </style>
 </head>
@@ -113,18 +130,32 @@
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="welcome">
-      <div class="hero-pic" aria-hidden="true"><img src="tilecity/cover.jpg" width="1600" height="900" alt="" fetchpriority="high"></div>
+    <section class="hero duo" aria-labelledby="welcome">
+      <h1 id="welcome" class="sr-only">The newest hits</h1>
+      <div class="hits">
+        <article class="hit-half">
+          <div class="hero-pic" aria-hidden="true"><img src="tilecity/cover.jpg" width="1600" height="900" alt="" fetchpriority="high"></div>
+          <p class="caps hero-eyebrow"><span class="badge">Newest hit</span></p>
+          <h2><a href="tilecity/">TileCity</a></h2>
+          <p class="hero-lede">Build your own 3D city tile by tile: draw roads, place houses and shops, light it all up, and run a world together with your friends.</p>
+          <div class="hero-actions">
+            <a class="btn" href="tilecity/play/"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play TileCity</a>
+            <a class="btn ghost" href="tilecity/" aria-label="About TileCity">About the game</a>
+          </div>
+        </article>
+        <article class="hit-half">
+          <div class="hero-pic" aria-hidden="true"><img src="overhang/cover.jpg" width="1600" height="900" alt="" fetchpriority="high"></div>
+          <p class="caps hero-eyebrow"><span class="badge">Newest hit</span></p>
+          <h2><a href="overhang/">Overhang</a></h2>
+          <p class="hero-lede">Climb 341 metres of floating junk, with nothing to catch you. Go alone, chained to your friends, or with lava at your heels.</p>
+          <div class="hero-actions">
+            <a class="btn" href="overhang/play/"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play Overhang</a>
+            <a class="btn ghost" href="overhang/" aria-label="About Overhang">About the game</a>
+          </div>
+        </article>
+      </div>
       <div class="wrap hero-in">
-        <p class="caps hero-eyebrow"><span class="badge">The newest hit</span></p>
-        <h1 id="welcome">TileCity</h1>
-        <p class="hero-lede">Build your own 3D city tile by tile: draw roads, place houses and shops, light it all up, and run a world together with your friends.</p>
-        <div class="hero-actions">
-          <a class="btn" href="tilecity/play/"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play TileCity</a>
-          <a class="btn ghost" href="tilecity/">About the game</a>
-          <a class="btn ghost" href="#games">All 16 games</a>
-        </div>
-        <p class="caps hero-note">16 free games · no download</p>
+        <div class="duo-all"><a class="btn ghost" href="#games">All 16 games</a><p class="caps hero-note">16 free games · no download</p></div>
         <!-- Filled in by stats.js: the best-rated game, or the most played until games have 3 ratings -->
         <div class="fav" id="fav" hidden>
           <a class="fav-link" href="#games">
@@ -184,7 +215,7 @@
       </div>
       <div class="grid">
         <article class="card framed" data-slug="overhang" data-genre="Arcade" data-tags="3D|Multiplayer|Reflexes" data-name="overhang arcade 3d multiplayer reflexes" style="--game:#ff8a3c">
-          <span class="pic"><img src="overhang/cover.jpg" width="1600" height="900" alt="Overhang artwork: three climbers in green, blue and orange jackets on one long chain around a red container in the air, one leaping, one standing and one dangling, high above a sea of glowing lava."></span>
+          <span class="pic"><img src="overhang/cover.jpg" width="1600" height="900" alt="Overhang artwork: three climbers in green, blue and orange jackets on one long chain around a red container in the air, one leaping, one standing and one dangling, high above a sea of glowing lava."><span class="badge hit">Newest hit</span></span>
           <div class="card-body">
             <h3><a class="card-link" href="overhang/">Overhang</a></h3>
             <p class="card-meta"><i aria-hidden="true"></i>Arcade · 3D · Multiplayer</p>
