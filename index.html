@@ -11,7 +11,7 @@
 <meta property="og:title" content="Project Neutral">
 <meta property="og:description" content="Free games you play in your browser. Nothing to install.">
 <meta property="og:url" content="https://v13games.github.io/">
-<meta property="og:image" content="https://v13games.github.io/cloudfarm/cover.jpg">
+<meta property="og:image" content="https://v13games.github.io/tilecity/cover.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +36,8 @@
 .hero-lede{max-width:33em;margin:24px 0 0;color:var(--muted);font-size:clamp(16px,1.45vw,19px)}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 .hero-actions .btn{min-height:54px;padding:14px 28px}
+.hero-note{margin:22px 0 0;color:var(--muted)}
+.hero-eyebrow .badge{font-size:12.5px;padding:5px 14px}
 /* Players' favourite (stats.js): one game picked by the players, under the buttons */
 .fav{display:flex;align-items:center;gap:14px;width:min(100%,540px);margin-top:34px;padding:10px 12px 10px 10px;border:1px solid var(--line-2);border-radius:calc(var(--radius) + 6px);background:rgba(31,31,29,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:fav-in .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes fav-in{from{opacity:0;transform:translateY(10px)}}
@@ -82,14 +84,14 @@
 </head>
 <body>
   <!-- This page is generated. To change the games on it, edit games.json and run: node build.js -->
-  <div class="backdrop" aria-hidden="true"><img src="cloudfarm/cover.jpg" alt=""></div>
+  <div class="backdrop" aria-hidden="true"><img src="tilecity/cover.jpg" alt=""></div>
   <a class="skip" href="#main">Skip to the content</a>
   <header class="topbar">
     <div class="wrap nav">
       <a class="brand" href="./"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'7'%20fill%3D'%23c53716'%2F%3E%3Cpath%20d%3D'M10.5%2023V9l11%2014V9'%20fill%3D'none'%20stroke%3D'%23f9f6ee'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E" width="30" height="30" alt=""><span>Project Neutral</span></a>
       <nav class="nav-links" aria-label="Main">
         <a class="link" href="#games">All games</a>
-        <a class="link" href="cloudfarm/">Newest</a>
+        <a class="link" href="tilecity/">Newest</a>
         <a class="link" href="#help">How it works</a>
         <span class="online-pill" data-online title="People on Project Neutral right now" hidden><i aria-hidden="true"></i><b>0</b> online</span>
         <button type="button" class="friends-btn" data-friends-open hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.2 14.2c2.6-.4 4.7 1.2 5.3 4.3"/></svg>Friends<b class="friends-badge" hidden></b></button>
@@ -100,15 +102,17 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="welcome">
-      <div class="hero-pic" aria-hidden="true"><img src="cloudfarm/cover.jpg" width="1600" height="900" alt="" fetchpriority="high"></div>
+      <div class="hero-pic" aria-hidden="true"><img src="tilecity/cover.jpg" width="1600" height="900" alt="" fetchpriority="high"></div>
       <div class="wrap hero-in">
-        <p class="caps hero-eyebrow"><b>14 free games</b> · no download</p>
-        <h1 id="welcome">Pick a game.<br><em>Press play.</em></h1>
-        <p class="hero-lede">Every game here runs right in your browser, on a computer, a tablet or a phone. Nothing to install, nothing to pay.</p>
+        <p class="caps hero-eyebrow"><span class="badge">The newest hit</span></p>
+        <h1 id="welcome">TileCity</h1>
+        <p class="hero-lede">Build your own 3D city tile by tile: draw roads, place houses and shops, light it all up, and run a world together with your friends.</p>
         <div class="hero-actions">
-          <a class="btn" href="#games">See all games</a>
-          <a class="btn ghost" href="cloudfarm/">Newest: CloudFarm</a>
+          <a class="btn" href="tilecity/play/"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play TileCity</a>
+          <a class="btn ghost" href="tilecity/">About the game</a>
+          <a class="btn ghost" href="#games">All 15 games</a>
         </div>
+        <p class="caps hero-note">15 free games · no download</p>
         <!-- Filled in by stats.js: the best-rated game, or the most played until games have 3 ratings -->
         <div class="fav" id="fav" hidden>
           <a class="fav-link" href="#games">
@@ -143,19 +147,19 @@
       <div class="section-head">
         <div>
           <h2 id="games-title">All games</h2>
-          <p>14 games, newest first. Tap a type to narrow the list.</p>
+          <p>15 games, newest first. Tap a type to narrow the list.</p>
         </div>
         <div class="finder">
           <div class="chips" role="group" aria-label="Show games by type">
             <button type="button" class="chip tag-chip" id="tag-chip" hidden>#<b></b> <i aria-hidden="true">&times;</i></button>
-            <button type="button" class="chip" data-genre="all" aria-pressed="true">All <span>14</span></button>
+            <button type="button" class="chip" data-genre="all" aria-pressed="true">All <span>15</span></button>
             <button type="button" class="chip" data-genre="Arcade" aria-pressed="false">Arcade <span>3</span></button>
             <button type="button" class="chip" data-genre="Strategy" aria-pressed="false">Strategy <span>3</span></button>
             <button type="button" class="chip" data-genre="Party" aria-pressed="false">Party <span>2</span></button>
             <button type="button" class="chip" data-genre="Puzzle" aria-pressed="false">Puzzle <span>2</span></button>
+            <button type="button" class="chip" data-genre="Simulation" aria-pressed="false">Simulation <span>2</span></button>
             <button type="button" class="chip" data-genre="Casino" aria-pressed="false">Casino <span>1</span></button>
             <button type="button" class="chip" data-genre="Shooter" aria-pressed="false">Shooter <span>1</span></button>
-            <button type="button" class="chip" data-genre="Simulation" aria-pressed="false">Simulation <span>1</span></button>
             <button type="button" class="chip" data-genre="Sports" aria-pressed="false">Sports <span>1</span></button>
           </div>
           <label class="search">
@@ -166,6 +170,15 @@
         </div>
       </div>
       <div class="grid">
+        <article class="card framed" data-slug="tilecity" data-genre="Simulation" data-tags="3D|Take your time|Multiplayer|Unlockables" data-name="tilecity simulation 3d take your time multiplayer unlockables" style="--game:#e8a33d">
+          <span class="pic"><img src="tilecity/cover.jpg" width="1600" height="900" alt="TileCity artwork: a city street at dusk with lit windows, a corner shop with striped awnings, people on the pavement and cars waiting at the crossing."><span class="badge hit">Newest hit</span></span>
+          <div class="card-body">
+            <h3><a class="card-link" href="tilecity/">TileCity</a></h3>
+            <p class="card-meta"><i aria-hidden="true"></i>Simulation · 3D · Take your time</p>
+            <a class="card-play" href="tilecity/play/" aria-label="Play TileCity"><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>Play</a>
+          </div>
+          <p class="stats" data-stats-for="tilecity" hidden></p>
+        </article>
         <article class="card framed" data-slug="cloudfarm" data-genre="Simulation" data-tags="3D|Take your time|Unlockables|In Danish" data-name="cloudfarm simulation 3d take your time unlockables in danish" style="--game:#ff7a1a">
           <span class="pic"><img src="cloudfarm/cover.jpg" width="1600" height="900" alt="CloudFarm artwork: the orange farm robot's eye glows as it reaches out to harvest, tomato plants in front, a sprinkler arcing water past it and a greenhouse behind."></span>
           <div class="card-body">
@@ -185,7 +198,7 @@
           <p class="stats" data-stats-for="blockhold" hidden></p>
         </article>
         <article class="card framed" data-slug="pixel-dominion" data-genre="Strategy" data-tags="Multiplayer|Vs computer|Thinking|Unlockables" data-name="pixel dominion strategy multiplayer vs computer thinking unlockables" style="--game:#4fa3ff">
-          <span class="pic"><img src="pixel-dominion/cover.jpg" width="1600" height="900" alt="Pixel Dominion artwork: a nuke billows up over a voxel map of colourful nations while missiles arc across the night sky."></span>
+          <span class="pic"><img src="pixel-dominion/cover.jpg" width="1600" height="900" alt="Pixel Dominion artwork: a nuke billows up over a voxel map of colourful nations while missiles arc across the night sky." loading="lazy"></span>
           <div class="card-body">
             <h3><a class="card-link" href="pixel-dominion/">Pixel Dominion</a></h3>
             <p class="card-meta"><i aria-hidden="true"></i>Strategy · Multiplayer · Vs computer</p>
@@ -308,14 +321,14 @@
       </div>
       <nav aria-label="Game types">
         <h2 class="caps">Game types</h2>
-        <ul><li><a href="?genre=Arcade#games">Arcade <span class="dim">(3)</span></a></li><li><a href="?genre=Strategy#games">Strategy <span class="dim">(3)</span></a></li><li><a href="?genre=Party#games">Party <span class="dim">(2)</span></a></li><li><a href="?genre=Puzzle#games">Puzzle <span class="dim">(2)</span></a></li><li><a href="?genre=Casino#games">Casino <span class="dim">(1)</span></a></li><li><a href="?genre=Shooter#games">Shooter <span class="dim">(1)</span></a></li><li><a href="?genre=Simulation#games">Simulation <span class="dim">(1)</span></a></li><li><a href="?genre=Sports#games">Sports <span class="dim">(1)</span></a></li></ul>
+        <ul><li><a href="?genre=Arcade#games">Arcade <span class="dim">(3)</span></a></li><li><a href="?genre=Strategy#games">Strategy <span class="dim">(3)</span></a></li><li><a href="?genre=Party#games">Party <span class="dim">(2)</span></a></li><li><a href="?genre=Puzzle#games">Puzzle <span class="dim">(2)</span></a></li><li><a href="?genre=Simulation#games">Simulation <span class="dim">(2)</span></a></li><li><a href="?genre=Casino#games">Casino <span class="dim">(1)</span></a></li><li><a href="?genre=Shooter#games">Shooter <span class="dim">(1)</span></a></li><li><a href="?genre=Sports#games">Sports <span class="dim">(1)</span></a></li></ul>
       </nav>
       <nav aria-label="Help">
         <h2 class="caps">Help</h2>
         <ul>
           <li><a href="#help">How it works</a></li>
-          <li><a href="#games">All 14 games</a></li>
-          <li><a href="cloudfarm/">Newest game</a></li>
+          <li><a href="#games">All 15 games</a></li>
+          <li><a href="tilecity/">Newest game</a></li>
           <li><a href="#">Back to top</a></li>
         </ul>
       </nav>
@@ -330,8 +343,8 @@
     <div class="wrap menu-main">
       <nav class="menu-quick" aria-label="Main">
         <a href="./">Home</a>
-        <a href="#games">All 14 games</a>
-        <a href="cloudfarm/">Newest: CloudFarm</a>
+        <a href="#games">All 15 games</a>
+        <a href="tilecity/">Newest: TileCity</a>
         <a href="#help">How it works</a>
         <p>Pick a game, press Play, and it runs right here in your browser. Nothing to download, nothing to pay.</p>
       </nav>
@@ -353,16 +366,16 @@
           <ul><li><a href="tessera/">Tessera</a><a class="mini-play" href="tessera/play/" aria-label="Play Tessera">Play</a></li><li><a href="kodeord/">Kodeord</a><a class="mini-play" href="kodeord/play/" aria-label="Play Kodeord">Play</a></li></ul>
         </section>
         <section>
+          <h3 class="caps">Simulation</h3>
+          <ul><li><a href="tilecity/">TileCity</a><a class="mini-play" href="tilecity/play/" aria-label="Play TileCity">Play</a></li><li><a href="cloudfarm/">CloudFarm</a><a class="mini-play" href="cloudfarm/play/" aria-label="Play CloudFarm">Play</a></li></ul>
+        </section>
+        <section>
           <h3 class="caps">Casino</h3>
           <ul><li><a href="orechip/">OreChip Casino</a><a class="mini-play" href="orechip/play/" aria-label="Play OreChip Casino">Play</a></li></ul>
         </section>
         <section>
           <h3 class="caps">Shooter</h3>
           <ul><li><a href="strafe-arena/">Strafe Arena</a><a class="mini-play" href="strafe-arena/play/" aria-label="Play Strafe Arena">Play</a></li></ul>
-        </section>
-        <section>
-          <h3 class="caps">Simulation</h3>
-          <ul><li><a href="cloudfarm/">CloudFarm</a><a class="mini-play" href="cloudfarm/play/" aria-label="Play CloudFarm">Play</a></li></ul>
         </section>
         <section>
           <h3 class="caps">Sports</h3>

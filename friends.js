@@ -10,9 +10,11 @@
 
    For games:  window.Friends.invite(gameId, roomCode)   opens "invite friends" for that room
                window.Friends.on('invite' | 'message' | 'request', fn), or onInvite(fn) and so on
+               window.Friends.game                     the account, the friends and the database, for a game
+                                                       that keeps shared worlds (TileCity). Only paths under tc/.
    Without Firebase settings this file is not loaded at all. */
 const CONFIG = {"apiKey":"AIzaSyDz6QhrjS3NZnmdbaEpSHI4gk3x-VihnMY","authDomain":"project-neutral-2cada.firebaseapp.com","databaseURL":"https://project-neutral-2cada-default-rtdb.europe-west1.firebasedatabase.app","projectId":"project-neutral-2cada","storageBucket":"project-neutral-2cada.firebasestorage.app","messagingSenderId":"394763262384","appId":"1:394763262384:web:abc7e20987bf1c8f719e75"};
-const GAMES = [{"s":"stale-light","t":"Stale Light"},{"s":"luftvejen","t":"Luftvejen"},{"s":"flipklods","t":"Flipklods"},{"s":"zigwave","t":"ZIGWAVE"},{"s":"kodeord","t":"Kodeord"},{"s":"tessera","t":"Tessera"},{"s":"orechip","t":"OreChip Casino"},{"s":"bean-scramble","t":"Bean Scramble"},{"s":"voidlings","t":"Voidlings"},{"s":"strafe-arena","t":"Strafe Arena"},{"s":"firnline","t":"Firnline"},{"s":"pixel-dominion","t":"Pixel Dominion"},{"s":"blockhold","t":"Blockhold"},{"s":"cloudfarm","t":"CloudFarm"}];
+const GAMES = [{"s":"stale-light","t":"Stale Light"},{"s":"luftvejen","t":"Luftvejen"},{"s":"flipklods","t":"Flipklods"},{"s":"zigwave","t":"ZIGWAVE"},{"s":"kodeord","t":"Kodeord"},{"s":"tessera","t":"Tessera"},{"s":"orechip","t":"OreChip Casino"},{"s":"bean-scramble","t":"Bean Scramble"},{"s":"voidlings","t":"Voidlings"},{"s":"strafe-arena","t":"Strafe Arena"},{"s":"firnline","t":"Firnline"},{"s":"pixel-dominion","t":"Pixel Dominion"},{"s":"blockhold","t":"Blockhold"},{"s":"cloudfarm","t":"CloudFarm"},{"s":"tilecity","t":"TileCity"}];
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const TAG = document.querySelector('script[data-friends-page]');
 const PAGE = (TAG && TAG.dataset.friendsPage) || 'home';
@@ -40,6 +42,8 @@ const ROOMS = {
   firnline: { param: 'ride', find: () => txt('[data-testid="online-ride-code"]'), keep: true },
   voidlings: { param: 'join', find: () => txt('.lobby-code') },
   'pixel-dominion': { param: 'lobby', find: () => { for (const e of document.querySelectorAll('.title')) { const m = /^Private lobby ([A-Za-z0-9-]+)$/.exec(e.textContent.trim()); if (m) return m[1]; } return ''; } },
+  // TileCity's worlds are saved under an account, so this code is the world's id and not something to read out.
+  tilecity: { param: 'world', find: () => (window.__tilecity && window.__tilecity.room) || '', world: true },
 };
 const titleOf = (slug) => (GAMES.find((g) => g.s === slug) || {}).t || 'a game';
 let keptRoom = '';
@@ -597,6 +601,7 @@ async function setFindable(on) {
   const m = S.me;
   await upd({ [`accounts/${m.u}/nofind`]: on ? null : true, [`find/${m.u}`]: on ? { n: m.name, a: m.avatar } : null });
   m.nofind = !on;
+  if (!on) put(`tc/board/${m.u}`, null).catch(() => {}); // off TileCity's leaderboard too, which shows names to everyone
   if (on) store.set('pn.friends.find.' + m.u, String(now()));
 }
 
@@ -661,6 +666,34 @@ async function report(o, why, msg) {
     try { await go(plain); return true; } catch (e2) { return false; }
   }
 }
+
+/* ---------- for games that keep something under the player's account (TileCity's worlds) ----------
+   The database rules decide what a player may read and write (src/tilecity-rules.js); this only asks. */
+const tcPath = (p) => { const s = String(p); if (!/^tc\/[A-Za-z0-9/_-]+$/.test(s)) throw new Error('only tc/ paths'); return s; };
+const tcPatch = (patch) => { for (const k of Object.keys(patch)) tcPath(k); return patch; };
+const gameApi = Object.freeze({
+  /** 'loading', 'out' (no account on this device), 'in' or 'broken' (Firebase can't be reached) */
+  get status() { return S.status; },
+  get me() { return S.me ? { u: S.me.u, name: S.me.name, avatar: S.me.avatar, face: AVATARS[S.me.avatar][0], hidden: S.me.nofind } : null; },
+  get device() { return uid || ''; },
+  get connected() { return S.connected; },
+  get friends() { return friends().map((o) => ({ u: o, name: nameOf(o), face: (AVATARS[avatarOf(o)] || AVATARS[0])[0], online: !!S.online[o] })); },
+  /** People I blocked, or who blocked me: a game leaves them out of what it shows. */
+  apart: (o) => S.links[o] === 'blocked' || !!S.hidden[o],
+  face: (a) => (AVATARS[a] || AVATARS[0])[0],
+  now,
+  TS: { '.sv': 'timestamp' },
+  get: (p) => get(tcPath(p)),
+  set: (p, v) => put(tcPath(p), v),
+  update: (patch) => upd(tcPatch(patch)),
+  watch: (p, fn, lost) => D.onValue(ref(tcPath(p)), (s) => fn(s.val()), () => { if (lost) lost(); }),
+  /** The `n` children of `p` with the highest `key`. */
+  top: async (p, key, n) => (await D.get(D.query(ref(tcPath(p)), D.orderByChild(key), D.limitToLast(n)))).val() || {},
+  /** Firebase removes `p` by itself when this page closes or loses its connection. */
+  goneWithMe: (p) => D.onDisconnect(ref(tcPath(p))).remove(),
+  /** Why a text can't be used ('' when it is fine): the same kind-words check as chat. */
+  problem: (text) => messageProblem(text),
+});
 
 /* ---------- invites ---------- */
 async function sendInvites(list, g, room) {
@@ -898,6 +931,7 @@ const ui = (() => {
     firnline: { x: 0.7 },
     'pixel-dominion': { x: 0.85, short: { x: 0.7 }, narrow: { x: 0.7 } },
     blockhold: { x: 0.5 },
+    tilecity: { edge: 'r', y: 0.36, short: { edge: 'r', y: 0.3 }, narrow: { edge: 'l', y: 0.75 } },
     cloudfarm: { x: 0.3, short: { x: 0.82 }, narrow: { edge: 'l', y: 0.45 } },
   };
   function dragFab() {
@@ -982,6 +1016,7 @@ const ui = (() => {
       onMessage: (fn) => on('message', fn),
       onRequest: (fn) => on('request', fn),
       get me() { return S.me ? { name: S.me.name, avatar: AVATARS[S.me.avatar][1] } : null; },
+      game: gameApi,
     });
     document.dispatchEvent(new CustomEvent('friends:ready'));
   }
@@ -1063,6 +1098,7 @@ const ui = (() => {
   }
 
   function refresh() {
+    emit('change'); // the account, the friends or who is online: for games
     if (rerender) return;
     rerender = requestAnimationFrame(() => {
       rerender = 0;
@@ -1607,8 +1643,10 @@ const ui = (() => {
         title: 'Invite friends', ...tabsFor('invite'),
         build(b, f) {
           b.append(h('p', { class: 'lede' }, 'Ask friends to play ', h('b', { text: titleOf(g) }), ' with you.'));
-          if (ROOMS[g] && !room) b.append(h('p', { class: 'note', text: 'Tip: start an online party in the game first. Then your friends join you right away.' }));
-          if (room) b.append(h('p', { class: 'small', text: `They join your room ${room}.` }));
+          const world = ROOMS[g] && ROOMS[g].world;
+          if (world && !room) b.append(h('p', { class: 'note', text: 'Tip: open or make a world in the game first, under Worlds. Then your friends land right in it.' }));
+          else if (ROOMS[g] && !room) b.append(h('p', { class: 'note', text: 'Tip: start an online party in the game first. Then your friends join you right away.' }));
+          if (room) b.append(h('p', { class: 'small', text: world ? 'They join the world you are in.' : `They join your room ${room}.` }));
           list = h('div');
           b.append(list);
           send = btn('Send invite', 'primary', () => {
